@@ -28,7 +28,9 @@ EE = vista.FUENTE_PRINCIPAL
 
 
 @st.cache_data(ttl=600, show_spinner="Cargando publicaciones…")
-def cargar_datos() -> vista.Datos:
+def cargar_datos(version: int = vista.VERSION_DATOS) -> vista.Datos:
+    # `version` cambia cuando cambia la forma de Datos: así no se sirve de la caché
+    # un objeto viejo, sin los campos nuevos.
     return vista.cargar()
 
 

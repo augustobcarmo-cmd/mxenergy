@@ -48,6 +48,9 @@ def url_repo(ruta: str = "") -> str:
     return f"https://github.com/{REPO}{ruta}"
 
 
+VERSION_DATOS = 2   # subir cuando cambien los campos de Datos (invalida la caché de la app)
+
+
 @dataclass
 class Datos:
     items: pd.DataFrame
