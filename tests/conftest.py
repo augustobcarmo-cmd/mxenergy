@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,7 @@ from mxenergy import tiempo  # noqa: E402
 from mxenergy.fuentes import Contexto  # noqa: E402
 from mxenergy.red import ErrorRed  # noqa: E402
 from mxenergy.reglas import Reglas  # noqa: E402
+from mxenergy.vigilancia import Vigilancia  # noqa: E402
 
 FIX = Path(__file__).resolve().parent / "fixtures"
 HOY = date(2026, 11, 24)
@@ -42,13 +44,30 @@ class Respuesta:
 
 
 class RedFalsa:
-    """Responde según una tabla URL → bytes | Exception | callable(url)."""
+    """Responde según una tabla URL → bytes | Exception | callable(url).
 
-    def __init__(self, tabla: dict | None = None, por_defecto=None):
+    Los formularios (POST) se responden con `post`: URL → callable(datos)."""
+
+    def __init__(self, tabla: dict | None = None, por_defecto=None, post: dict | None = None):
         self.tabla = dict(tabla or {})
+        self.tabla_post = dict(post or {})
         self.por_defecto = por_defecto
         self.peticiones = 0
         self.pedidas: list[str] = []
+
+    def post(self, url: str, data: dict | None = None, **kw):
+        self.peticiones += 1
+        self.pedidas.append(f"POST {url}")
+        r = self.tabla_post.get(url, self.por_defecto)
+        if callable(r):
+            r = r(dict(data or {}))
+        if r is None:
+            raise ErrorRed(f"HTTP 404 en {url}")
+        if isinstance(r, Exception):
+            raise r
+        if isinstance(r, str):
+            r = r.encode("utf-8")
+        return Respuesta(r)
 
     def get(self, url: str, verify: bool = True, **kw):
         self.peticiones += 1
@@ -107,6 +126,59 @@ def tabla_noticias() -> dict:
     }
 
 
+IR = "https://investors.canadiansolar.com"
+URL_PRECIOS = f"{IR}/stock/historical-price-lookup"
+URL_TEMA = ("https://news.google.com/topics/CAAqJAgKIh5DQkFTRUFvS0wyMHZNR2R0WW5JemVCSUNaVzRvQUFQAQ"
+            "?hl=en-US&gl=US&ceid=US:en")
+
+
+def semana_csiq(datos: dict) -> bytes:
+    """El formulario de precios: devuelve la semana (lunes a viernes) de la fecha pedida."""
+    campo = {k.rsplit("[", 1)[-1].rstrip("]"): v for k, v in datos.items() if "[date_" in k}
+    d = date(int(campo["date_year"]), int(campo["date_month"]), int(campo["date_day"]))
+    lunes = d - timedelta(days=d.weekday())
+    ruta = FIX / f"csiq_semana_{lunes.isoformat()}.html"
+    if ruta.exists():
+        return ruta.read_bytes()
+    base = fixture("csiq_historico.html").decode("utf-8")
+    if lunes == date(2026, 11, 30):
+        return base.encode("utf-8")
+    return re.sub(r"<tbody>.*?</tbody>", "<tbody>\n</tbody>", base, flags=re.S).encode("utf-8")
+
+
+def tabla_vigilancia() -> dict:
+    return {
+        f"{IR}/rss/news-releases.xml": fixture("csiq_comunicados.xml"),
+        f"{IR}/rss/sec-filings.xml": fixture("csiq_sec.xml"),
+        "https://csestorage.com/feed/": fixture("estorage_feed.xml"),
+        URL_TEMA: fixture("gnoticias_tema.html"),
+        "https://www.pv-tech.org/feed/": fixture("pvtech_feed.xml"),
+        URL_PRECIOS: fixture("csiq_historico.html"),
+    }
+
+
+VIGILANCIA_PRUEBA = {
+    "ventana_dias": 4, "ventana_inicial_dias": 30,
+    "fuentes": [
+        {"id": "csiq_comunicados", "nombre": "Canadian Solar · comunicados", "tipo": "rss",
+         "url": f"{IR}/rss/news-releases.xml", "empresa": "Canadian Solar", "oficial": True,
+         "paginar": False, "ventana_inicial_dias": 120},
+        {"id": "csiq_sec", "nombre": "Canadian Solar · SEC", "tipo": "rss",
+         "url": f"{IR}/rss/sec-filings.xml", "empresa": "Canadian Solar", "oficial": True,
+         "paginar": False, "ventana_inicial_dias": 120},
+        {"id": "estorage", "nombre": "e-STORAGE", "tipo": "rss", "url": "https://csestorage.com/feed/",
+         "empresa": "e-STORAGE", "oficial": True, "ventana_inicial_dias": 120},
+        {"id": "gnoticias_canadian_solar", "nombre": "Google Noticias · Canadian Solar",
+         "tipo": "google_noticias", "url": URL_TEMA, "ventana_dias": 365, "ventana_inicial_dias": 365},
+        {"id": "pv_tech", "nombre": "PV Tech", "tipo": "rss", "url": "https://www.pv-tech.org/feed/",
+         "paginar": False},
+    ],
+    "cotizaciones": [
+        {"simbolo": "CSIQ", "id": "cotizacion_csiq", "nombre": "Cotización CSIQ (Nasdaq)",
+         "empresa": "Canadian Solar", "url": URL_PRECIOS, "semanas_historial": 6, "espera": 0},
+    ],
+}
+
 CONFIG_PRUEBA = {
     "dof": {"activa": True, "inicio_historial": "2026-11-18", "dias_revision": 3,
             "max_dias_por_corrida": 10, "max_notas_por_corrida": 100, "descargas_simultaneas": 2},
@@ -119,6 +191,7 @@ CONFIG_PRUEBA = {
         {"id": "mbn", "nombre": "Mexico Business News", "tipo": "mbn",
          "url": "https://mexicobusiness.news/energy", "prioridad": 2},
     ]},
+    "vigilancia": VIGILANCIA_PRUEBA,
     "alertas": {"dof": 2},
 }
 
@@ -136,13 +209,20 @@ def config(tmp_path) -> Path:
 
 
 @pytest.fixture
+def vigilancia() -> Vigilancia:
+    return Vigilancia.cargar()
+
+
+@pytest.fixture
 def red() -> RedFalsa:
-    return RedFalsa({**tabla_sidof(), **tabla_noticias()})
+    return RedFalsa({**tabla_sidof(), **tabla_noticias(), **tabla_vigilancia()},
+                    post={URL_PRECIOS: semana_csiq})
 
 
-def contexto(reglas: Reglas, red, existentes=None, estado=None, hoy: date = HOY) -> Contexto:
+def contexto(reglas: Reglas, red, existentes=None, estado=None, hoy: date = HOY,
+             vigilancia: Vigilancia | None = None) -> Contexto:
     return Contexto(red=red, reglas=reglas, hoy=hoy,
                     ahora=datetime(hoy.year, hoy.month, hoy.day, 5, 17, tzinfo=tiempo.TZ),
                     estado=estado if estado is not None else {}, existentes=existentes or {},
                     ventana_desde=date(2026, 11, 21), log=logging.getLogger("prueba"),
-                    usar_navegador=False)
+                    usar_navegador=False, vigilancia=vigilancia)

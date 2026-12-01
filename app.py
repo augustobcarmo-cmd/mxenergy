@@ -1,4 +1,5 @@
-"""Síntesis diaria del sector energético de México: DOF y prensa especializada.
+"""Síntesis diaria del sector energético de México: DOF y prensa especializada,
+más la vigilancia del grupo Canadian Solar, sus competidores y el mercado.
 
 Lee lo que la GitHub Action «Recolectar» guarda en la rama `datos` del
 repositorio (o una carpeta local con MXENERGY_DATOS) y lo presenta por
@@ -11,12 +12,14 @@ import io
 import os
 from datetime import date, datetime, timedelta
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
 from mxenergy import tiempo, vista
 from mxenergy.vista import NOMBRE_EDICION
 from mxenergy.reglas import Reglas
+from mxenergy.vigilancia import Vigilancia
 
 st.set_page_config(page_title="Síntesis energética MX", page_icon="⚡", layout="wide")
 
@@ -32,6 +35,11 @@ def cargar_datos() -> vista.Datos:
 @st.cache_resource
 def cargar_reglas() -> Reglas:
     return Reglas.cargar()
+
+
+@st.cache_resource
+def cargar_vigilancia() -> Vigilancia:
+    return Vigilancia.cargar()
 
 
 def esc(s: str) -> str:
@@ -109,6 +117,43 @@ def tarjeta_noticia(r, reglas: Reglas, resumen: bool) -> None:
     st.markdown("  \n".join(lineas))
 
 
+ICONO_ALERTA = {"alarma": "🔴 ", "atencion": "🟠 "}
+
+
+def pct(x: float | None, signo: bool = True) -> str:
+    if x is None:
+        return "—"
+    return f"{x:+.1f} %" if signo else f"{x:.1f} %"
+
+
+def tarjeta_vigilancia(r, vig: Vigilancia, empresas: bool = True, resumen: bool = True) -> None:
+    """Nota del grupo, de un competidor o del mercado: alerta, empresas y temas."""
+    meta = [r.fuente, f"{fecha_corta(r.fecha)} {r.hora or ''}".strip()]
+    badges = []
+    tags = set(filter(None, (r.vigilancia or "").split(",")))
+    if "oficial" in tags:
+        badges.append(":green-badge[Oficial]")
+    if empresas and r.empresas:
+        badges += [f":violet-badge[{esc(e.strip())}]" for e in r.empresas.split(",") if e.strip()][:4]
+    badges += [f":gray-badge[{esc(vig.nombre_tema(t))}]" for t in tags
+               if t in {x.id for x in vig.temas}]
+    lineas = [f"{ICONO_ALERTA.get(r.alerta, '')}**[{esc(r.titulo)}]({url_md(r.url)})**",
+              f":gray[{esc(' · '.join(m for m in meta if m))}] {' '.join(badges)}"]
+    if r.alerta and r.alerta_motivo:
+        color = "red" if r.alerta == "alarma" else "orange"
+        lineas.append(f":{color}[{'Alarma' if r.alerta == 'alarma' else 'Atención'}: {esc(r.alerta_motivo)}]")
+    texto = vista.resumen_util(r.titulo, r.resumen) if resumen else ""
+    if texto:
+        texto = texto if len(texto) <= 240 else texto[:237].rsplit(" ", 1)[0] + "…"
+        lineas.append(f":gray[{esc(texto)}]")
+    st.markdown("  \n".join(lineas))
+
+
+def lista_alertas(df: pd.DataFrame) -> str:
+    return "\n".join(f"- {ICONO_ALERTA.get(r.alerta, '')}[{esc(r.titulo)}]({url_md(r.url)}) · "
+                     f"{esc(r.fuente)} · {fecha_corta(r.fecha)}" for r in df.itertuples())
+
+
 def tabla_enlaces(df: pd.DataFrame, columnas: dict[str, str], alto: int | None = None) -> None:
     vista_df = df[list(columnas)].rename(columns=columnas)
     st.dataframe(
@@ -120,7 +165,7 @@ def tabla_enlaces(df: pd.DataFrame, columnas: dict[str, str], alto: int | None =
 def excel(df: pd.DataFrame) -> bytes:
     salida = io.BytesIO()
     cols = ["fecha", "hora", "fuente", "titulo", "url", "categorias", "prioridad", "sigla",
-            "dependencia", "edicion", "tipo_doc", "region", "motivos", "resumen"]
+            "dependencia", "edicion", "tipo_doc", "region", "motivos", "empresas", "alerta", "resumen"]
     df[cols].to_excel(salida, index=False, sheet_name="Publicaciones")
     return salida.getvalue()
 
@@ -133,12 +178,14 @@ except Exception as e:  # noqa: BLE001
     st.error(f"No se pudieron leer los datos ({type(e).__name__}: {e}). Vuelve a intentar en unos minutos.")
     st.stop()
 reglas = cargar_reglas()
+vig = cargar_vigilancia()
 items = datos.items
 hoy = date.fromisoformat(os.environ["MXENERGY_HOY"]) if os.environ.get("MXENERGY_HOY") else tiempo.hoy()
 
 st.title("⚡ Síntesis del sector energético · México")
 actualizado = datos.meta.get("actualizado")
-st.caption(f"DOF y prensa especializada, filtrados por reglas (sin IA) · Actualizado {hace(actualizado)}")
+st.caption(f"DOF, prensa especializada y vigilancia del grupo Canadian Solar, filtrados por reglas (sin IA) · "
+           f"Actualizado {hace(actualizado)}")
 if items.empty:
     st.warning("Todavía no hay datos: la primera recolección aún no termina. Vuelve en unos minutos.")
     st.stop()
@@ -174,7 +221,8 @@ with st.sidebar:
         cargar_datos.clear()
         st.rerun()
     st.caption(f"[Código y reglas en GitHub]({vista.url_repo()}) · "
-               f"[Editar las reglas]({vista.url_repo('/edit/main/config/reglas.yaml')})")
+               f"[Editar las reglas]({vista.url_repo('/edit/main/config/reglas.yaml')}) · "
+               f"[Editar la vigilancia]({vista.url_repo('/edit/main/config/vigilancia.yaml')})")
 
 umbral = {"baja": 2, "media": 1, "alta": 0}[prioridad_min]
 
@@ -186,8 +234,19 @@ def aplicar_filtros(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-pestana_sintesis, pestana_buscar, pestana_estado, pestana_como = st.tabs(
-    ["📰 Síntesis", "🔎 Buscar", "🩺 Estado", "ℹ️ Cómo funciona"])
+pestana_sintesis, pestana_grupo, pestana_buscar, pestana_estado, pestana_como = st.tabs(
+    ["📰 Síntesis", "🏢 Canadian Solar y mercado", "🔎 Buscar", "🩺 Estado", "ℹ️ Cómo funciona"])
+
+alarmas_14d = vista.ordenar_vigilancia(vista.sin_duplicados(vista.del_grupo(
+    items[(items["alerta"] == "alarma") & (items["fecha"] >= (hoy - timedelta(days=14)).isoformat())])))
+cot_csiq = vista.resumen_cotizacion((datos.cotizaciones.get("CSIQ") or {}).get("historial") or [])
+
+
+def linea_cotizacion(c: dict) -> str:
+    if not c:
+        return ""
+    return (f"**CSIQ** ${c['cierre']:,.2f} al cierre del {fecha_corta(c['fecha'])} · día {pct(c['dia'])} · "
+            f"5 sesiones {pct(c['5d'])} · 20 sesiones {pct(c['20d'])}")
 
 # --- síntesis ------------------------------------------------------------------------
 
@@ -231,19 +290,36 @@ with pestana_sintesis:
     periodo = vista.en_periodo(items, desde, hasta)
     dof = periodo[periodo["tipo"] == "dof"]
     dof_rel = aplicar_filtros(dof[dof["prioridad"].map(vista.ORDEN_PRIORIDAD).fillna(3) <= umbral])
-    noticias = periodo[periodo["tipo"] == "noticia"]
+    noticias = periodo[(periodo["tipo"] == "noticia")
+                       | ((periodo["tipo"] == "vigilancia") & (periodo["region"] == "México"))]
+    grupo_periodo = vista.ordenar_vigilancia(vista.sin_duplicados(vista.del_grupo(periodo)))
     if fuentes_elegidas:
         noticias = noticias[noticias["fuente"].isin(fuentes_elegidas)]
     noticias = aplicar_filtros(noticias)
     ee = noticias[noticias["fuente_id"] == EE]
     otras = noticias[noticias["fuente_id"] != EE]
 
-    m1, m2, m3, m4 = st.columns(4)
+    m1, m2, m3, m4, m5 = st.columns(5)
     m1.metric("DOF: relevantes", len(dof_rel), help=f"De {len(dof)} publicaciones en el periodo")
     m2.metric("DOF: prioridad alta", int((dof_rel["prioridad"] == "alta").sum()))
     m3.metric("Energía Estratégica", len(ee),
               help=f"{int((ee['region'] == 'México').sum())} sobre México")
     m4.metric("Otras fuentes", len(otras))
+    m5.metric("Grupo Canadian Solar", len(grupo_periodo),
+              help="Notas del grupo en el periodo (todas las fuentes)")
+
+    # Grupo Canadian Solar: siempre arriba, aunque no haya nada (así se sabe que se revisó)
+    st.subheader("🏢 Grupo Canadian Solar")
+    if not alarmas_14d.empty:
+        st.error(f"**{len(alarmas_14d)} alarma(s) del grupo en los últimos 14 días**\n\n"
+                 + lista_alertas(alarmas_14d.head(6)))
+    if cot_csiq:
+        st.markdown(linea_cotizacion(cot_csiq))
+    if grupo_periodo.empty:
+        st.caption("Sin notas del grupo (Canadian Solar, CSI Solar, Recurrent Energy, e-STORAGE) en el periodo. "
+                   "Detalle, competidores y mercado en la pestaña «🏢 Canadian Solar y mercado».")
+    for r in grupo_periodo.itertuples():
+        tarjeta_vigilancia(r, vig, resumen=con_resumen)
 
     # DOF
     st.subheader("📜 Diario Oficial de la Federación")
@@ -302,6 +378,118 @@ with pestana_sintesis:
                 for r in vista.ordenar_noticias(otras[hidro], prioridad_fuente).itertuples():
                     tarjeta_noticia(r, reglas, con_resumen)
 
+# --- grupo Canadian Solar y mercado -------------------------------------------------------
+
+with pestana_grupo:
+    st.markdown(f"Noticias, comunicados y cotización de **Canadian Solar, CSI Solar, Recurrent Energy y "
+                f"e-STORAGE**; sus competidores y el mercado de módulos y baterías. Las alarmas del grupo "
+                f"llegan también por correo. Términos y umbrales: "
+                f"[config/vigilancia.yaml]({vista.url_repo('/blob/main/config/vigilancia.yaml')}).")
+    if not alarmas_14d.empty:
+        st.error(f"**Alarmas de los últimos 14 días ({len(alarmas_14d)})**\n\n" + lista_alertas(alarmas_14d))
+
+    st.subheader("📈 Cotización de Canadian Solar (CSIQ)")
+    if cot_csiq:
+        c1, c2, c3, c4, c5 = st.columns(5)
+        c1.metric(f"Cierre {fecha_corta(cot_csiq['fecha'])}", f"${cot_csiq['cierre']:,.2f}",
+                  pct(cot_csiq["dia"]) if cot_csiq["dia"] is not None else None)
+        c2.metric("5 sesiones", pct(cot_csiq["5d"]))
+        c3.metric("20 sesiones", pct(cot_csiq["20d"]))
+        c4.metric("Desde el máximo", pct(cot_csiq["desde_maximo"]),
+                  help=f"Máximo de ${cot_csiq['maximo']:,.2f} en el historial guardado "
+                       f"(desde el {fecha_corta(cot_csiq['primera'])})")
+        c5.metric("Mínimo del historial", f"${cot_csiq['minimo']:,.2f}")
+        hist = pd.DataFrame((datos.cotizaciones.get("CSIQ") or {}).get("historial") or [])
+        hist["fecha"] = pd.to_datetime(hist["fecha"])
+        grafica = alt.Chart(hist).mark_line(point=alt.OverlayMarkDef(size=18)).encode(
+            x=alt.X("fecha:T", title=None, axis=alt.Axis(format="%d/%m", labelAngle=0)),
+            y=alt.Y("cierre:Q", title="Cierre (US$)", scale=alt.Scale(zero=False)),
+            tooltip=[alt.Tooltip("fecha:T", title="Fecha", format="%d/%m/%Y"),
+                     alt.Tooltip("cierre:Q", title="Cierre (US$)", format=",.2f"),
+                     alt.Tooltip("volumen:Q", title="Volumen", format=",")],
+        ).properties(height=260)
+        st.altair_chart(grafica, width="stretch")
+        fuente_cot = (datos.cotizaciones.get("CSIQ") or {}).get("url") or ""
+        st.caption(f"Cierres diarios del [sitio de inversionistas de Canadian Solar]({url_md(fuente_cot)}) "
+                   "(LSEG, 15 minutos de retraso). Una caída de 8 % o más en un día es alarma.")
+    else:
+        st.info("La cotización aparece después de la próxima corrida del recolector.")
+
+    vent = st.radio("Periodo", [7, 30, 90, 365], index=1, horizontal=True, key="ventana_grupo",
+                    format_func=lambda d: {7: "7 días", 30: "30 días", 90: "90 días", 365: "1 año"}[d])
+    reciente = items[items["fecha"] >= (hoy - timedelta(days=int(vent) - 1)).isoformat()]
+    if filtro_texto:
+        reciente = vista.buscar(reciente, filtro_texto)
+
+    st.subheader("📣 Noticias del grupo")
+    grupo = vista.ordenar_vigilancia(vista.sin_duplicados(vista.del_grupo(reciente)))
+    oficiales = vista.con_etiqueta(grupo, "oficial")
+    prensa = grupo[~grupo.index.isin(oficiales.index)]
+    empresas_g = ["Todas"] + vig.grupo
+    elegida = st.segmented_control("Empresa", empresas_g, default="Todas", key="empresa_grupo")
+    if elegida and elegida != "Todas":
+        prensa = vista.con_empresa(prensa, elegida)
+        oficiales = vista.con_empresa(oficiales, elegida)
+    if prensa.empty:
+        st.caption("Sin notas de prensa sobre el grupo en el periodo.")
+    for r in prensa.head(150).itertuples():
+        tarjeta_vigilancia(r, vig, resumen=con_resumen)
+    with st.expander(f"🏛️ Comunicados oficiales y documentos ante la SEC ({len(oficiales)})",
+                     expanded=not oficiales.empty and len(oficiales) <= 8):
+        if oficiales.empty:
+            st.caption("Sin comunicados en el periodo.")
+        for r in oficiales.head(100).itertuples():
+            tarjeta_vigilancia(r, vig, empresas=False, resumen=con_resumen)
+
+    st.subheader("🏁 Competidores")
+    comp = vista.ordenar_vigilancia(vista.sin_duplicados(vista.con_etiqueta(reciente, "competencia")))
+    if comp.empty:
+        st.caption("Sin notas de competidores en el periodo.")
+    else:
+        col_mod, col_bat = st.columns(2)
+        for col, tipo in ((col_mod, "módulos"), (col_bat, "baterías")):
+            with col:
+                st.markdown(f"##### {'Módulos' if tipo == 'módulos' else 'Baterías y almacenamiento'}")
+                hay = False
+                for e in vig.competidores:
+                    if e.tipo != tipo:
+                        continue
+                    sub = vista.con_empresa(comp, e.nombre)
+                    if sub.empty:
+                        continue
+                    hay = True
+                    with st.expander(f"{e.nombre} ({len(sub)})"):
+                        for r in sub.head(30).itertuples():
+                            tarjeta_vigilancia(r, vig, empresas=False, resumen=False)
+                if not hay:
+                    st.caption("Sin notas en el periodo.")
+
+    st.subheader("🌐 Mercado de módulos y baterías")
+    temas = [t for t in vig.temas]
+    pestanas_mercado = st.tabs([t.nombre for t in temas])
+    for t, pest in zip(temas, pestanas_mercado):
+        with pest:
+            sub = vista.ordenar_vigilancia(vista.sin_duplicados(vista.con_etiqueta(reciente, t.id)))
+            if sub.empty:
+                st.caption("Sin notas en el periodo.")
+            for r in sub.head(60).itertuples():
+                tarjeta_vigilancia(r, vig, resumen=con_resumen)
+            if len(sub) > 60:
+                st.caption(f"Se muestran 60 de {len(sub)}; la pestaña Buscar trae todas.")
+
+    with st.expander("📬 Avisos por correo"):
+        st.markdown(
+            "Cuando aparece una **alarma del grupo** (una nota con «chapter 11», «quiebra», «concurso mercantil», "
+            "«strategic alternatives»… o una caída de la acción de 8 % o más en un día), la corrida abre un "
+            f"[issue en GitHub]({vista.url_repo('/issues?q=label%3A%22alerta+del+grupo%22')}) que menciona a "
+            "quien debe enterarse, y GitHub le manda el correo. Para recibirlos también: en el repositorio, "
+            "**Watch → Custom → Issues** (o pedir que te agreguen a `avisos.mencionar` en vigilancia.yaml).")
+        if datos.avisos:
+            for a in reversed(datos.avisos[-10:]):
+                st.markdown(f"- {fecha_hora(a.get('cuando'))} · {esc(a.get('titulo'))}")
+        else:
+            st.caption("Todavía no se ha enviado ningún aviso.")
+
 # --- buscar -----------------------------------------------------------------------------
 
 with pestana_buscar:
@@ -314,7 +502,7 @@ with pestana_buscar:
         rango_b = st.date_input("Periodo", value=(max(primera, hoy - timedelta(days=90)), hoy),
                                 min_value=primera, max_value=hoy, format="DD/MM/YYYY", key="rango_b")
     with b2:
-        tipo_b = st.radio("Tipo", ["Todo", "DOF", "Noticias"], horizontal=True)
+        tipo_b = st.radio("Tipo", ["Todo", "DOF", "Noticias", "Vigilancia"], horizontal=True)
     with b3:
         solo_rel = st.checkbox("DOF: solo lo que pasó el filtro", value=True)
     res = items
@@ -324,6 +512,8 @@ with pestana_buscar:
         res = res[res["tipo"] == "dof"]
     elif tipo_b == "Noticias":
         res = res[res["tipo"] == "noticia"]
+    elif tipo_b == "Vigilancia":
+        res = res[(res["tipo"] == "vigilancia") | (res["vigilancia"] != "")]
     if solo_rel:
         res = res[(res["tipo"] != "dof") | (res["prioridad"] != "")]
     res = vista.con_categorias(res, cats_elegidas)
@@ -340,6 +530,8 @@ with pestana_buscar:
         for r in res.head(300).itertuples():
             if r.tipo == "dof":
                 tarjeta_dof(r, reglas, motivos=False)
+            elif r.tipo == "vigilancia":
+                tarjeta_vigilancia(r, vig, resumen=False)
             else:
                 tarjeta_noticia(r, reglas, resumen=False)
         if len(res) > 300:
@@ -415,6 +607,17 @@ lunes y la del lunes cubre de viernes a domingo. La edición en curso se va llen
 - **Otras fuentes:** Global Energy, Mexico Business News, PV Magazine México, Energía a Debate, Energy News MX
   y Energy21.
 
+- **Grupo Canadian Solar y mercado:** comunicados de Canadian Solar (también sus documentos ante la SEC),
+  Recurrent Energy y e-STORAGE; el tema «Canadian Solar» de Google Noticias (prensa financiera); PV Tech,
+  Energy-Storage.news, pv magazine, pv magazine USA, ESS News y TaiyangNews; y los cierres diarios de la acción
+  CSIQ en el sitio de inversionistas de la empresa. De la prensa internacional solo se guarda lo que toca al
+  grupo, a sus competidores, al mercado de módulos y baterías o a México.
+
+**Alarmas del grupo.** Una nota del grupo con términos como «chapter 11», «quiebra» o «concurso mercantil», o
+una caída de la acción de 8 % o más en un día, sale en rojo arriba de la Síntesis y se avisa por correo (un
+issue de GitHub con mención). Las listas están en
+[config/vigilancia.yaml]({vista.url_repo('/edit/main/config/vigilancia.yaml')}).
+
 **Cuándo.** Una GitHub Action recolecta a las 5:17, 9:17, 13:17, 17:17 y 21:17 (hora del centro). La de la
 madrugada cierra el día anterior, con la edición vespertina del DOF incluida.
 
@@ -424,9 +627,11 @@ título y en el texto, y fracciones arancelarias de equipos. Cada publicación d
 aparece. Lo que no pasa el filtro sigue en «Todas las publicaciones del DOF» y en la búsqueda.
 
 **Cómo mejorarla.** Si algo importante no aparece o sobra algo, basta con ajustar las listas de términos de
-[reglas.yaml]({vista.url_repo('/edit/main/config/reglas.yaml')}) o las fuentes de
-[fuentes.yaml]({vista.url_repo('/edit/main/config/fuentes.yaml')}). Al guardar, una corrida reclasifica todo el
-historial. También puedes [abrir un issue]({vista.url_repo('/issues/new')}) con el caso.
+[reglas.yaml]({vista.url_repo('/edit/main/config/reglas.yaml')}) (DOF y noticias),
+[vigilancia.yaml]({vista.url_repo('/edit/main/config/vigilancia.yaml')}) (grupo, competidores, mercado y
+alarmas) o las fuentes de [fuentes.yaml]({vista.url_repo('/edit/main/config/fuentes.yaml')}). Al guardar, una
+corrida reclasifica todo el historial. También puedes [abrir un issue]({vista.url_repo('/issues/new')}) con el
+caso.
 """)
     st.markdown("##### Categorías")
     st.dataframe(pd.DataFrame([{"Categoría": c.nombre, "Qué cubre": c.descripcion}

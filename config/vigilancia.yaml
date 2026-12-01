@@ -1,0 +1,331 @@
+# Vigilancia del grupo Canadian Solar, de sus competidores y del mercado de
+# módulos y baterías. Como config/reglas.yaml: listas de términos, sin IA.
+#
+# Cómo se lee un término:
+#   - Se compara sin acentos ni mayúsculas y como palabra completa
+#     («csiq» no coincide dentro de otra palabra).
+#   - Con * al final es prefijo: «quiebr*» = quiebra, quiebras…
+#   - Con «=» delante es un nombre propio: cada palabra debe empezar con
+#     mayúscula («=Canadian Solar» no confunde «a Canadian solar factory»).
+#
+# Qué hace cada lista:
+#   - grupo / competidores: a qué empresas se refiere una nota (título,
+#     resumen, etiquetas de la fuente o, en el DOF, el texto completo).
+#     `excluir` descarta frases que se parecen («first solar plant»).
+#   - mercado: temas del panorama de módulos y baterías (solo en el título).
+#   - alertas.alarma: si una nota del grupo trae uno de estos términos, sale
+#     en rojo en la app y se avisa por correo (issue en GitHub, ver `avisos`).
+#   - alertas.atencion: se destaca en naranja, sin correo.
+#   - cotizaciones: caídas o subidas de la acción que se tratan como noticia.
+#
+# Al guardar este archivo en main, una corrida vuelve a etiquetar todo el
+# historial.
+
+grupo:
+  nombre: Grupo Canadian Solar
+  empresas:
+    - nombre: Canadian Solar
+      terminos:
+        - =Canadian Solar
+        - canadian solar inc
+        - csiq
+        - cs powertech
+        - shawn qu
+        - colin parkin
+    - nombre: CSI Solar
+      terminos:
+        - csi solar
+        - "688472"
+    - nombre: Recurrent Energy
+      terminos:
+        - =Recurrent Energy
+    - nombre: e-STORAGE
+      terminos:
+        - e storage          # e-STORAGE, e‑Storage, E-Storage
+        - estorage
+        - solbank
+        - ep cube
+
+competidores:
+  # tipo: módulos | baterías (ordena la sección «Competidores» de la app)
+  - nombre: JinkoSolar
+    tipo: módulos
+    terminos: [jinkosolar, jinko solar, jinko]
+  - nombre: LONGi
+    tipo: módulos
+    terminos: [longi]
+  - nombre: Trina Solar
+    tipo: módulos
+    terminos: [trina solar, trinasolar, trina storage]
+  - nombre: JA Solar
+    tipo: módulos
+    terminos: [ja solar]
+  - nombre: Tongwei
+    tipo: módulos
+    terminos: [tongwei]
+  - nombre: Astronergy
+    tipo: módulos
+    terminos: [astronergy, chint solar]
+  - nombre: Aiko
+    tipo: módulos
+    terminos: [aiko solar, "=Aiko"]
+  - nombre: First Solar
+    tipo: módulos
+    terminos: [=First Solar, fslr]
+    excluir: [first solar plant*, first solar project*, first solar park*, first solar farm*,
+              first solar power plant*, first solar tender*, first solar auction*]
+  - nombre: Hanwha Qcells
+    tipo: módulos
+    terminos: [qcells, q cells, hanwha]
+  - nombre: Maxeon
+    tipo: módulos
+    terminos: [maxeon]
+  - nombre: Waaree
+    tipo: módulos
+    terminos: [waaree]
+  - nombre: T1 Energy
+    tipo: módulos
+    terminos: [=T1 Energy]
+  - nombre: Tesla Energy
+    tipo: baterías
+    terminos: [megapack, megablock, tesla energy]
+  - nombre: Fluence
+    tipo: baterías
+    terminos: [fluence energy, =Fluence]
+  - nombre: Sungrow
+    tipo: baterías
+    terminos: [sungrow]
+  - nombre: BYD
+    tipo: baterías
+    terminos: [byd]
+  - nombre: CATL
+    tipo: baterías
+    terminos: [catl]
+  - nombre: Hithium
+    tipo: baterías
+    terminos: [hithium]
+  - nombre: EVE Energy
+    tipo: baterías
+    terminos: [eve energy]
+  - nombre: Envision / AESC
+    tipo: baterías
+    terminos: [envision energy, aesc]
+  - nombre: Wärtsilä
+    tipo: baterías
+    terminos: [wartsila]
+  - nombre: LG Energy Solution
+    tipo: baterías
+    terminos: [lg energy solution, lges]
+  - nombre: Samsung SDI
+    tipo: baterías
+    terminos: [samsung sdi]
+  - nombre: Powin
+    tipo: baterías
+    terminos: [powin]
+
+mercado:
+  # Los temas se buscan solo en el título: el resumen de una nota de un parque
+  # solar menciona «módulos fotovoltaicos» y no por eso es una nota de mercado.
+  - id: modulos
+    nombre: Módulos y cadena fotovoltaica
+    terminos:
+      - module price*
+      - module prices
+      - solar module price*
+      - pv module price*
+      - precio de los modulos
+      - precios de los modulos
+      - precios de modulos
+      - modulos solares
+      - module shipments
+      - module supply
+      - module manufactur*
+      - module production
+      - module maker*
+      - solar manufactur*
+      - pv manufactur*
+      - fabricantes de modulos
+      - fabricacion de modulos
+      - polysilicon
+      - polisilicio
+      - wafer*
+      - oblea*
+      - cell price*
+      - solar cell factory
+      - cell factory
+      - topcon
+      - heterojunction
+      - hjt
+      - back contact
+      - bc technology
+      - oversupply
+      - overcapacity
+      - sobreoferta
+      - sobrecapacidad
+      - anti involution
+      - involution
+      - infolink
+      - opis
+      - intertek cea
+      - tier 1
+      - nivel 1
+  - id: baterias
+    nombre: Baterías y almacenamiento
+    terminos:
+      - battery price*
+      - battery prices
+      - precios de las baterias
+      - precio de las baterias
+      - costos de las baterias
+      - battery cell*
+      - celdas de bateria*
+      - cell price*
+      - lfp
+      - lithium iron phosphate
+      - lithium price*
+      - lithium carbonate
+      - carbonato de litio
+      - litio
+      - sodium ion
+      - ion de sodio
+      - iones de sodio
+      - battery manufactur*
+      - battery factory
+      - battery plant
+      - fabrica de baterias
+      - cell manufactur*
+      - gigafactory
+      - gigafabrica
+      - bess price*
+      - bess supplier*
+      - bess integrator*
+      - storage integrator*
+      - integradores de baterias
+      - energy storage market
+      - storage market
+      - storage shipments
+      - mercado de almacenamiento
+      - bess shipments
+  - id: comercio
+    nombre: Aranceles y comercio
+    terminos:
+      - tariff*
+      - arancel*
+      - antidumping
+      - anti dumping
+      - dumping
+      - countervailing
+      - ad cvd
+      - section 201
+      - section 232
+      - section 301
+      - uflpa
+      - forced labor
+      - feoc
+      - foreign entity of concern
+      - 45x
+      - import ban
+      - trade case
+      - trade war
+      - guerra comercial
+      - cuota compensatoria
+      - cuotas compensatorias
+      - cupo*
+
+alertas:
+  # Solo para notas del grupo. Se busca en el título y en el resumen.
+  alarma:
+    - bankrupt*
+    - bankruptcy
+    - chapter 11
+    - chapter 7
+    - insolven*
+    - going concern
+    - default*
+    - debt restructuring
+    - financial restructuring
+    - restructuring support agreement
+    - strategic alternatives
+    - strategic review
+    - creditor*
+    - delist*
+    - liquidation
+    - receivership
+    - nt 20 f              # aviso de entrega tardía del informe anual a la SEC
+    - 25 nse               # retiro de la cotización en bolsa
+    - quiebra*
+    - bancarrota
+    - concurso mercantil
+    - insolvencia
+    - reestructuracion financiera
+    - reestructuracion de deuda
+    - alternativas estrategicas
+    - impago
+    - liquidacion
+    - falencia
+    - recuperacao judicial
+  atencion:
+    - plunge*
+    - plummet*
+    - tumble*
+    - slump*
+    - sinks
+    - sank
+    - sell off
+    - selloff
+    - downgrade*
+    - price target
+    - layoff*
+    - job cuts
+    - lawsuit*
+    - class action
+    - investigation*
+    - probe
+    - fraud
+    - short seller
+    - resign*
+    - steps down
+    - ceo
+    - cfo
+    - impairment*
+    - write down*
+    - write off
+    - guidance
+    - net loss
+    - loss widen*
+    - stake sale
+    - sells stake
+    - asset sale*
+    - divest*
+    - acquisition*
+    - acquire*
+    - joint venture*
+    - restructur*
+    - reorganiz*
+    - private credit
+    - desplom*
+    - se hunde
+    - despidos
+    - demanda colectiva
+    - renuncia*
+    - venta de activos
+    - adquisicion*
+    - reestructur*
+    - perdida neta
+    - perdidas netas
+
+cotizaciones:
+  # Variación del cierre frente al cierre anterior (en %).
+  # caida_dia → alarma (con correo); caida_5d y subida_dia → atención.
+  CSIQ:
+    caida_dia: -8
+    caida_5d: -15
+    subida_dia: 15
+
+avisos:
+  # Usuarios de GitHub mencionados en cada aviso: GitHub les manda el correo.
+  # Para recibirlos también: «Watch» en el repositorio (Custom → Issues).
+  mencionar:
+    - augustobcarmo-cmd
+  dias_atras: 7          # solo se avisa de lo publicado en los últimos N días
+  app: https://sintesis-energia-mx.streamlit.app

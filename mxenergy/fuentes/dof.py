@@ -388,7 +388,14 @@ class FuenteDOF(Fuente):
             pagina=int(n["pagina"]) if str(n.get("pagina") or "").isdigit() else None,
             sin_texto=texto is None,
         )
-        return modelo.aplicar(item, clasif)
+        modelo.aplicar(item, clasif)
+        if ctx.vigilancia is not None and texto:
+            # Menciones del grupo o de competidores en el texto (un edicto de concurso
+            # mercantil, un permiso): se guardan como coincidencias para la vigilancia.
+            hallados = [modelo.PREFIJO_VIG + h for h in ctx.vigilancia.hallazgos(texto)]
+            if hallados:
+                item["coincidencias"] = modelo.SEP_COINC.join(modelo.coincidencias(item) + hallados)
+        return item
 
 
 def titulo_para_reglas(titulo: str, poder: str | None) -> str:

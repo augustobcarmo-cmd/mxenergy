@@ -4,6 +4,11 @@ Cada fuente corre aislada: si una falla, las demás siguen y la falla queda en
 el estado de la fuente, en el registro de corridas y en el log. Nada se pierde
 en silencio: una fuente crítica que falla varias corridas seguidas levanta
 una alerta (la Action la convierte en corrida roja y GitHub manda un correo).
+
+Además de las categorías (config/reglas.yaml), cada publicación se etiqueta con
+la vigilancia del grupo Canadian Solar (config/vigilancia.yaml). Las alarmas
+nuevas del grupo salen en `resultado["aviso"]`, que la Action publica como un
+issue con mención: GitHub manda el correo.
 """
 
 from __future__ import annotations
@@ -18,13 +23,14 @@ from pathlib import Path
 
 import yaml
 
-from mxenergy import modelo, tiempo
+from mxenergy import avisos, modelo, tiempo
 from mxenergy.almacen import Almacen
-from mxenergy.fuentes import Contexto, construir
+from mxenergy.fuentes import Contexto, construir, forzados
 from mxenergy.fuentes.dof import SECCIONES_AVISOS, titulo_para_reglas
 from mxenergy.red import Red
 from mxenergy.reglas import RAIZ, Reglas
 from mxenergy.texto import normalizar
+from mxenergy.vigilancia import Vigilancia, etiquetas_de
 
 RUTA_FUENTES = RAIZ / "config" / "fuentes.yaml"
 log = logging.getLogger("mxenergy")
@@ -82,8 +88,11 @@ def reclasificar(items: dict[str, dict], reglas: Reglas, marca: str) -> int:
     """
     cambios = 0
     for it in items.values():
+        if it["id"].startswith("cot:"):
+            continue
+        vig = [c for c in modelo.coincidencias(it) if c.startswith(modelo.PREFIJO_VIG)]
         if it.get("tipo") == "dof":
-            frag = [normalizar(it.get("resumen"))] + modelo.coincidencias(it)
+            frag = [normalizar(it.get("resumen"))] + [c for c in modelo.coincidencias(it) if c not in vig]
             aviso = it.get("poder") in SECCIONES_AVISOS
             c = reglas.clasificar(titulo_para_reglas(it.get("titulo") or "", it.get("poder")), frag,
                                   dependencia=it.get("dependencia"),
@@ -94,9 +103,34 @@ def reclasificar(items: dict[str, dict], reglas: Reglas, marca: str) -> int:
             c = reglas.clasificar(it.get("titulo") or "", texto, es_noticia=True)
         antes = (it.get("categorias"), it.get("prioridad"), it.get("puntaje"), it.get("motivos"))
         modelo.aplicar(it, c)
+        if vig:
+            it["coincidencias"] = modelo.SEP_COINC.join(modelo.coincidencias(it) + vig)
         if it.get("tipo") == "dof":
             it["sigla"] = reglas.sigla(it.get("dependencia"))
         if antes != (it.get("categorias"), it.get("prioridad"), it.get("puntaje"), it.get("motivos")):
+            it["actualizado"] = marca
+            cambios += 1
+    return cambios
+
+
+def etiquetar(it: dict, vig: Vigilancia, forzado: dict | None = None) -> dict:
+    """Empresas, etiquetas y alerta de la vigilancia (las cotizaciones ya las traen)."""
+    if it["id"].startswith("cot:"):
+        return it
+    forzado = forzado or {}
+    textos = [it.get("resumen")] + [c.removeprefix(modelo.PREFIJO_VIG) for c in modelo.coincidencias(it)]
+    e = vig.etiquetar(it.get("titulo") or "", textos, etiquetas=it.get("etiquetas"),
+                      empresa=forzado.get("empresa"), oficial=forzado.get("oficial", False))
+    return e.aplicar(it)
+
+
+def reetiquetar(items: dict[str, dict], vig: Vigilancia, forzar: dict[str, dict], marca: str) -> int:
+    cambios = 0
+    campos = ("empresas", "vigilancia", "alerta", "alerta_motivo")
+    for it in items.values():
+        antes = tuple(it.get(k) for k in campos)
+        etiquetar(it, vig, forzar.get(it.get("fuente_id")))
+        if antes != tuple(it.get(k) for k in campos):
             it["actualizado"] = marca
             cambios += 1
     return cambios
@@ -135,7 +169,8 @@ def salud_por_fuente(items: dict[str, dict], hoy: date) -> dict[str, dict]:
 def correr(datos: Path | str, solo: list[str] | None = None, usar_navegador: bool = True,
            hoy: date | None = None, reprocesar_dof_dias: int = 0,
            config: Path | None = None, reglas_ruta: Path | None = None,
-           red: Red | None = None) -> dict:
+           red: Red | None = None, vigilancia_ruta: Path | None = None,
+           probar_aviso: bool = False) -> dict:
     memoria = io.StringIO()
     configurar_log(memoria)
     t0 = time.monotonic()
@@ -144,16 +179,20 @@ def correr(datos: Path | str, solo: list[str] | None = None, usar_navegador: boo
     hoy = hoy or inicio.date()
 
     reglas = Reglas.cargar(reglas_ruta)
+    vig = Vigilancia.cargar(vigilancia_ruta)
     cfg = cargar_config(config)
+    forzar = forzados(cfg)
     alm = Almacen(datos)
     items = alm.items()
     estado = alm.leer_json("estado.json", {})
     cache = alm.leer_json("cache.json", {})
-    log.info("Corrida %s · reglas %s · %d publicaciones guardadas", marca, reglas.version, len(items))
+    log.info("Corrida %s · reglas %s · vigilancia %s · %d publicaciones guardadas", marca,
+             reglas.version, vig.version, len(items))
 
     persistente = {"dof_dias": estado.get("dof_dias") or {},
                    "ee_fechas": cache.get("ee_fechas") or {},
-                   "mbn_fechas": cache.get("mbn_fechas") or {}}
+                   "mbn_fechas": cache.get("mbn_fechas") or {},
+                   "cotizaciones": alm.leer_json("cotizaciones.json", {})}
     if reprocesar_dof_dias:
         n = marcar_reproceso(items, persistente, hoy, reprocesar_dof_dias)
         log.info("Reproceso: %d notas del DOF de los últimos %d días", n, reprocesar_dof_dias)
@@ -162,7 +201,8 @@ def correr(datos: Path | str, solo: list[str] | None = None, usar_navegador: boo
     red = red or Red()
     ctx = Contexto(red=red, reglas=reglas, hoy=hoy, ahora=inicio, estado=persistente,
                    existentes=items, ventana_desde=hoy - timedelta(days=ventana - 1),
-                   log=log, usar_navegador=usar_navegador)
+                   log=log, usar_navegador=usar_navegador, vigilancia=vig,
+                   fuentes_con_datos={it.get("fuente_id") for it in items.values()})
 
     salud = estado.setdefault("fuentes", {})
     resultados, agregados_tot, actualizados_tot = [], 0, 0
@@ -175,6 +215,14 @@ def correr(datos: Path | str, solo: list[str] | None = None, usar_navegador: boo
             nuevos = []
             error = f"{type(e).__name__}: {e}"
             log.error("%s falló: %s", fuente.nombre, error, exc_info=log.isEnabledFor(logging.DEBUG))
+        for it in nuevos:
+            etiquetar(it, vig, forzar.get(fuente.id))
+        if fuente.tipo == "vigilancia":
+            # De la prensa internacional solo se guarda lo que toca al grupo, a sus
+            # competidores, al mercado de módulos y baterías, o a México.
+            antes = len(nuevos)
+            nuevos = [it for it in nuevos if it.get("vigilancia") or it.get("region") == "México"]
+            fuente.detalles["descartadas"] = antes - len(nuevos)
         agregados, actualizados = fusionar(items, nuevos, marca)
         agregados_tot += agregados
         actualizados_tot += actualizados
@@ -203,6 +251,26 @@ def correr(datos: Path | str, solo: list[str] | None = None, usar_navegador: boo
         log.info("Reglas nuevas (%s → %s): %d publicaciones reclasificadas",
                  estado.get("version_reglas") or "—", reglas.version, reclasificados)
         estado["version_reglas"] = reglas.version
+    if estado.get("version_vigilancia") != vig.version:
+        n = reetiquetar(items, vig, forzar, marca)
+        reclasificados += n
+        log.info("Vigilancia nueva (%s → %s): %d publicaciones reetiquetadas",
+                 estado.get("version_vigilancia") or "—", vig.version, n)
+        estado["version_vigilancia"] = vig.version
+
+    # Avisos por correo: alarmas nuevas del grupo (o una prueba pedida a mano).
+    alarmas = avisos.nuevas_alarmas(items, estado, vig, hoy, marca)
+    aviso = None
+    if alarmas or probar_aviso:
+        recientes = sorted((it for it in items.values() if "grupo" in etiquetas_de(it)),
+                           key=lambda it: (it.get("fecha") or "", it.get("hora") or ""), reverse=True)
+        aviso = avisos.armar(alarmas, vig, persistente["cotizaciones"], prueba=probar_aviso and not alarmas,
+                             recientes=recientes)
+        alm.escribir_json("avisos.json", avisos.registrar(alm.leer_json("avisos.json", []), aviso,
+                                                           alarmas, marca))
+        log.warning("AVISO: %s", aviso["titulo"])
+        for it in alarmas:
+            log.warning("  alarma: %s · %s · %s", it.get("fecha"), it.get("alerta_motivo"), it.get("titulo"))
 
     for fid, s in salud_por_fuente(items, hoy).items():
         salud.setdefault(fid, {}).update(s)
@@ -212,6 +280,8 @@ def correr(datos: Path | str, solo: list[str] | None = None, usar_navegador: boo
     alm.escribir_json("estado.json", estado)
     alm.escribir_json("cache.json", {"ee_fechas": persistente["ee_fechas"],
                                      "mbn_fechas": persistente["mbn_fechas"]})
+    if persistente["cotizaciones"]:
+        alm.escribir_json("cotizaciones.json", persistente["cotizaciones"])
 
     alertas = []
     for fid, umbral in (cfg.get("alertas") or {}).items():
@@ -226,10 +296,11 @@ def correr(datos: Path | str, solo: list[str] | None = None, usar_navegador: boo
         "segundos": round(time.monotonic() - t0, 1),
         "evento": os.environ.get("GITHUB_EVENT_NAME", "local"),
         "run_id": os.environ.get("GITHUB_RUN_ID"),
-        "version_reglas": reglas.version, "total": len(items),
+        "version_reglas": reglas.version, "version_vigilancia": vig.version, "total": len(items),
         "agregados": agregados_tot, "actualizados": actualizados_tot,
         "reclasificados": reclasificados, "peticiones": red.peticiones,
         "fuentes": resultados, "alertas": alertas,
+        "aviso": aviso["titulo"] if aviso else None,
     }
     alm.escribir_json("meta.json", {
         "actualizado": marca, "total": len(items), "desde": min(fechas, default=None),
@@ -243,5 +314,5 @@ def correr(datos: Path | str, solo: list[str] | None = None, usar_navegador: boo
              "%d peticiones", len(items), agregados_tot, actualizados_tot, reclasificados,
              registro["segundos"], red.peticiones)
     alm.guardar_log(memoria.getvalue(), inicio)
-    return {"registro": registro, "alertas": alertas,
+    return {"registro": registro, "alertas": alertas, "aviso": aviso,
             "cambios": bool(agregados_tot or actualizados_tot or reclasificados)}

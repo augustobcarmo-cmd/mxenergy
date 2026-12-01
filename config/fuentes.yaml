@@ -77,8 +77,118 @@ noticias:
       prioridad: 3
       activa: true
 
+vigilancia:
+  # Grupo Canadian Solar (Canadian Solar, CSI Solar, Recurrent Energy, e-STORAGE),
+  # sus competidores y el mercado de módulos y baterías. Qué se busca en cada
+  # nota y qué dispara una alarma: config/vigilancia.yaml.
+  #
+  # De estas fuentes solo se guarda lo que toca al grupo, a un competidor, a un
+  # tema del mercado o a México. `empresa` asigna esa empresa a todo lo que
+  # publica la fuente; `oficial` las marca como comunicados del grupo.
+  ventana_dias: 4                # cada corrida guarda lo publicado en los últimos N días
+  ventana_inicial_dias: 30       # la primera corrida de cada fuente llega con un mes de historial
+
+  fuentes:
+    # Comunicados oficiales del grupo
+    - id: csiq_comunicados
+      nombre: Canadian Solar · comunicados
+      tipo: rss
+      url: https://investors.canadiansolar.com/rss/news-releases.xml
+      empresa: Canadian Solar
+      oficial: true
+      paginar: false
+      ventana_inicial_dias: 120
+
+    - id: csiq_sec
+      nombre: Canadian Solar · SEC
+      tipo: rss
+      url: https://investors.canadiansolar.com/rss/sec-filings.xml
+      empresa: Canadian Solar
+      oficial: true
+      paginar: false
+      ventana_inicial_dias: 120
+
+    - id: recurrent
+      nombre: Recurrent Energy
+      tipo: rss
+      url: https://recurrentenergy.com/feed/
+      empresa: Recurrent Energy
+      oficial: true
+      espera: 10                 # Crawl-delay de su robots.txt
+      ventana_inicial_dias: 120
+
+    - id: estorage
+      nombre: e-STORAGE
+      tipo: rss
+      url: https://csestorage.com/feed/
+      empresa: e-STORAGE
+      oficial: true
+      ventana_inicial_dias: 120
+
+    # Prensa financiera y general: el tema «Canadian Solar» de Google Noticias
+    # (solo la página del tema, que su robots.txt permite). Se guarda todo lo del
+    # grupo que aparezca ahí, aunque sea viejo: da contexto.
+    - id: gnoticias_canadian_solar
+      nombre: Google Noticias · Canadian Solar
+      tipo: google_noticias
+      url: https://news.google.com/topics/CAAqJAgKIh5DQkFTRUFvS0wyMHZNR2R0WW5JemVCSUNaVzRvQUFQAQ?hl=en-US&gl=US&ceid=US:en
+      ventana_dias: 365
+      ventana_inicial_dias: 365
+
+    # Prensa internacional del sector
+    - id: pv_tech
+      nombre: PV Tech
+      tipo: rss
+      url: https://www.pv-tech.org/feed/
+      paginar: false             # el feed ya trae unas 300 notas
+
+    - id: energy_storage_news
+      nombre: Energy-Storage.news
+      tipo: rss
+      url: https://www.energy-storage.news/feed/
+      paginar: false
+
+    - id: pv_magazine_global
+      nombre: pv magazine
+      tipo: rss
+      url: https://www.pv-magazine.com/feed/
+      ventana_inicial_dias: 10   # 10 notas por página: con más días serían muchas páginas
+
+    - id: pv_magazine_usa
+      nombre: pv magazine USA
+      tipo: rss
+      url: https://pv-magazine-usa.com/feed/
+      ventana_inicial_dias: 10   # 10 notas por página: con más días serían muchas páginas
+
+    - id: ess_news
+      nombre: ESS News
+      tipo: rss
+      url: https://www.ess-news.com/feed/
+      espera: 10                 # Crawl-delay de su robots.txt
+      ventana_inicial_dias: 10
+
+    - id: taiyangnews
+      nombre: TaiyangNews
+      tipo: rss
+      url: https://taiyangnews.info/stories.rss
+      paginar: false
+
+  # Cierres diarios de la acción, del sitio de inversionistas de la empresa.
+  # Las caídas fuertes (umbrales en config/vigilancia.yaml) se guardan como
+  # noticia del grupo y, si son alarma, se avisan por correo.
+  cotizaciones:
+    - simbolo: CSIQ
+      id: cotizacion_csiq
+      nombre: Cotización CSIQ (Nasdaq)
+      empresa: Canadian Solar
+      url: https://investors.canadiansolar.com/stock/historical-price-lookup
+      semanas_historial: 26      # la primera corrida trae medio año de cierres
+
 # Avisos: una fuente crítica que falla varias corridas seguidas marca la corrida
 # en rojo en GitHub, y GitHub manda un correo.
 alertas:
   dof: 2                    # corridas seguidas con error
   energia_estrategica: 3
+  cotizacion_csiq: 3
+  gnoticias_canadian_solar: 3
+  csiq_comunicados: 3

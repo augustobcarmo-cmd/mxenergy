@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0" xml:base="https://investors.canadiansolar.com/">
+  <channel>
+    <title>Canadian Solar Inc. SEC Filings</title>
+    <link>https://investors.canadiansolar.com/</link>
+    <description>Canadian Solar Inc. SEC Filings</description>
+    <language>en</language>
+
+    <item>
+  <title>SCHEDULE 13G/A: SCHEDULE 13G/A - Description</title>
+  <link>https://investors.canadiansolar.com/sec-filings/sec-filing/schedule-13ga/0001104659-26-128409</link>
+  <description>Canadian Solar Inc.</description>
+  <pubDate>11/16/26</pubDate>
+    <dc:creator>Canadian Solar Inc. SEC Filings</dc:creator>
+    <guid isPermaLink="false">17286</guid>
+    </item>
+
+<item>
+  <title>SCHEDULE 13G/A: SCHEDULE 13G/A - Description</title>
+  <link>https://investors.canadiansolar.com/sec-filings/sec-filing/schedule-13ga/0000919859-26-000023</link>
+  <description>Canadian Solar Inc.</description>
+  <pubDate>11/03/26</pubDate>
+    <dc:creator>Canadian Solar Inc. SEC Filings</dc:creator>
+    <guid isPermaLink="false">17266</guid>
+    </item>
+
+<item>
+  <title>6-K: Report of foreign issuer rules 13a-16 and 15d-16 of the Securities Exchange Act</title>
+  <link>https://investors.canadiansolar.com/sec-filings/sec-filing/6-k/0001104659-26-119856</link>
+  <description>Canadian Solar Inc.</description>
+  <pubDate>10/29/26</pubDate>
+    <dc:creator>Canadian Solar Inc. SEC Filings</dc:creator>
+    <guid isPermaLink="false">17261</guid>
+    </item>
+  </channel>
+</rss>

@@ -55,6 +55,8 @@ class Datos:
     estado: dict = field(default_factory=dict)
     ejecuciones: list = field(default_factory=list)
     origen: str = ""
+    cotizaciones: dict = field(default_factory=dict)   # cierres diarios por símbolo
+    avisos: list = field(default_factory=list)          # avisos por correo ya enviados
 
 
 def _leer(nombre: str, local: Path | None) -> bytes | None:
@@ -81,7 +83,8 @@ def cargar(carpeta: str | Path | None = None) -> Datos:
         if c not in items.columns:
             items[c] = None
     texto = ["titulo", "fuente", "fuente_id", "fecha", "hora", "resumen", "dependencia", "sigla",
-             "edicion", "tipo_doc", "region", "etiquetas", "categorias", "prioridad", "motivos", "url"]
+             "edicion", "tipo_doc", "region", "etiquetas", "categorias", "prioridad", "motivos", "url",
+             "empresas", "vigilancia", "alerta", "alerta_motivo"]
     for c in texto:
         items[c] = items[c].fillna("").astype(str)
     items["puntaje"] = pd.to_numeric(items["puntaje"], errors="coerce").fillna(0).astype(int)
@@ -99,7 +102,8 @@ def cargar(carpeta: str | Path | None = None) -> Datos:
             except ValueError:
                 pass
     return Datos(items=items, meta=js("meta.json", {}), estado=js("estado.json", {}),
-                 ejecuciones=ejec, origen=str(local) if local else url_raw(""))
+                 ejecuciones=ejec, origen=str(local) if local else url_raw(""),
+                 cotizaciones=js("cotizaciones.json", {}), avisos=js("avisos.json", []))
 
 
 # --- filtros -------------------------------------------------------------------
@@ -153,3 +157,49 @@ def ordenar_noticias(df: pd.DataFrame, prioridad_fuente: dict[str, int]) -> pd.D
         _p=df.apply(puntos, axis=1),
     ).sort_values(["_f", "_p", "fecha", "hora"], ascending=[True, False, False, False]).drop(
         columns=["_f", "_p"])
+
+
+# --- vigilancia del grupo Canadian Solar ------------------------------------------
+
+def con_etiqueta(df: pd.DataFrame, etiqueta: str) -> pd.DataFrame:
+    """Publicaciones con esa etiqueta de vigilancia (grupo, competencia, oficial, modulos…)."""
+    return df[df["vigilancia"].str.contains(rf"(?:^|,){etiqueta}(?:,|$)", regex=True)]
+
+
+def del_grupo(df: pd.DataFrame) -> pd.DataFrame:
+    return con_etiqueta(df, "grupo")
+
+
+def con_empresa(df: pd.DataFrame, empresa: str) -> pd.DataFrame:
+    return df[df["empresas"].map(lambda s: empresa in [x.strip() for x in s.split(",")])]
+
+
+def sin_duplicados(df: pd.DataFrame) -> pd.DataFrame:
+    """Una sola vez cada nota: la misma noticia llega por su medio y por Google Noticias.
+    Se queda la de la fuente directa."""
+    if df.empty:
+        return df
+    clave = df["titulo"].map(lambda t: normalizar(t)[:90])
+    via_google = df["fuente"].str.contains("vía Google Noticias", regex=False)
+    orden = df.assign(_k=clave, _g=via_google.astype(int)).sort_values(["_g", "fecha"], ascending=[True, False])
+    return orden.drop_duplicates("_k").drop(columns=["_k", "_g"])
+
+
+def ordenar_vigilancia(df: pd.DataFrame) -> pd.DataFrame:
+    return df.sort_values(["fecha", "hora"], ascending=False)
+
+
+def resumen_cotizacion(historial: list[dict]) -> dict:
+    """Último cierre y variaciones (en %) a 1, 5 y 20 sesiones y desde el máximo del historial."""
+    if not historial:
+        return {}
+    cierres = [h["cierre"] for h in historial]
+    u = historial[-1]
+
+    def var(n: int):
+        return (cierres[-1] / cierres[-1 - n] - 1) * 100 if len(cierres) > n and cierres[-1 - n] else None
+
+    maximo = max(cierres)
+    return {"fecha": u["fecha"], "cierre": u["cierre"], "dia": var(1), "5d": var(5), "20d": var(20),
+            "maximo": maximo, "desde_maximo": (cierres[-1] / maximo - 1) * 100 if maximo else None,
+            "minimo": min(cierres), "sesiones": len(cierres), "primera": historial[0]["fecha"]}

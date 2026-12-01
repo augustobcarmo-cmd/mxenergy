@@ -3,8 +3,10 @@
 App: **https://sintesis-energia-mx.streamlit.app**
 
 Lo que publican el **Diario Oficial de la Federación** y la prensa especializada del sector energético,
-filtrado para el desarrollo de proyectos eléctricos y de almacenamiento en México. Sin IA y sin costo
-de API: el filtro son reglas legibles en [`config/reglas.yaml`](config/reglas.yaml).
+filtrado para el desarrollo de proyectos eléctricos y de almacenamiento en México, más la **vigilancia del
+grupo Canadian Solar** (Canadian Solar, CSI Solar, Recurrent Energy, e-STORAGE), de sus competidores y del
+mercado de módulos y baterías, con avisos por correo. Sin IA y sin costo de API: el filtro son reglas
+legibles en [`config/reglas.yaml`](config/reglas.yaml) y [`config/vigilancia.yaml`](config/vigilancia.yaml).
 
 ## Qué trae cada edición
 
@@ -18,7 +20,30 @@ viernes a domingo**. La edición en curso se va llenando a lo largo del día.
 - **⚡ Energía Estratégica** — la fuente principal: su sección México y los listados de portada,
   almacenamiento, fotovoltaica y eólica, separados en México y región.
 - **📰 Otras fuentes** — Global Energy, Mexico Business News, PV Magazine México, Energía a Debate,
-  Energy News MX y Energy21. Lo que solo es de hidrocarburos va aparte.
+  Energy News MX y Energy21 (y lo que la prensa internacional publica sobre México). Lo que solo es de
+  hidrocarburos va aparte.
+- **🏢 Grupo Canadian Solar** — arriba de todo: las alarmas de los últimos 14 días, el último cierre de la
+  acción y las notas del grupo del periodo (o el aviso de que no hubo ninguna).
+
+## 🏢 Canadian Solar y mercado
+
+Una pestaña propia con:
+
+- **Cotización de CSIQ**: cierres diarios desde el sitio de inversionistas de Canadian Solar, con variaciones
+  y gráfica. Una caída de 8 % o más en un día se guarda como noticia del grupo con alarma.
+- **Noticias del grupo**: el tema «Canadian Solar» de Google Noticias (prensa financiera), la prensa del
+  sector y las fuentes de siempre, más los **comunicados oficiales** de Canadian Solar (también sus documentos
+  ante la SEC), Recurrent Energy y e-STORAGE.
+- **Competidores** (JinkoSolar, LONGi, Trina, JA Solar, First Solar, Tesla, Fluence, Sungrow, BYD, CATL…) y
+  **mercado de módulos y baterías** (precios y cadena, baterías, aranceles y comercio) con PV Tech,
+  Energy-Storage.news, pv magazine, pv magazine USA, ESS News y TaiyangNews.
+
+**Avisos por correo.** Si aparece una alarma del grupo (una nota con «chapter 11», «quiebra», «concurso
+mercantil», «strategic alternatives»… o la caída fuerte de la acción), la corrida abre un
+[issue](../../issues?q=label%3A%22alerta+del+grupo%22) con la etiqueta «alerta del grupo» que menciona a las
+personas de `avisos.mencionar`: GitHub les manda el correo. Para recibirlos también: **Watch → Custom →
+Issues** en este repositorio. Para probarlos: *Actions → Recolectar DOF y noticias → Run workflow* con
+«probar_aviso».
 
 Además: búsqueda en todo el historial (con exportación a Excel), estado de cada fuente y registro de
 corridas.
@@ -36,9 +61,11 @@ GitHub Action «Recolectar»  ──►  rama datos (items.parquet, estado, logs
 | DOF | API del SIDOF (`sidof.segob.gob.mx`); si falla un día, el índice clásico de dof.gob.mx |
 | Energía Estratégica | listados con Chromium sin ventana (Playwright); cada nota se lee del HTML del servidor |
 | Reglas del filtro | `config/reglas.yaml` (motor en `mxenergy/reglas.py`) |
+| Vigilancia del grupo | `config/vigilancia.yaml` (motor en `mxenergy/vigilancia.py`; avisos en `mxenergy/avisos.py`) |
+| Cotización y Google Noticias | `mxenergy/fuentes/cotizaciones.py`, `mxenergy/fuentes/google_noticias.py` |
 | Fuentes | `config/fuentes.yaml` |
 | App | `app.py` (+ `mxenergy/vista.py`) |
-| Datos | rama [`datos`](../../tree/datos): `items.parquet`, `estado.json`, `ejecuciones.jsonl`, `logs/` |
+| Datos | rama [`datos`](../../tree/datos): `items.parquet`, `estado.json`, `cotizaciones.json`, `avisos.json`, `ejecuciones.jsonl`, `logs/` |
 
 **Nada se pierde en silencio.** Cada corrida deja su log completo en `logs/` de la rama `datos` y una línea
 en `ejecuciones.jsonl`; la pestaña *Estado* de la app muestra la salud de cada fuente y qué días del DOF
@@ -50,6 +77,8 @@ y GitHub manda un correo. El recolector completa solo los días del DOF que falt
 
 - **Algo importante no aparece o sobra algo** → editar [`config/reglas.yaml`](config/reglas.yaml) (términos
   por categoría, dependencias, exclusiones). Al guardar en `main`, una corrida reclasifica todo el historial.
+- **Otro competidor, otra empresa del grupo o una alarma nueva** → [`config/vigilancia.yaml`](config/vigilancia.yaml)
+  (también quién recibe los avisos y los umbrales de la acción).
 - **Agregar o apagar una fuente** → [`config/fuentes.yaml`](config/fuentes.yaml).
 - **Volver a bajar el DOF de unos días** (por ejemplo, tras agregar términos que solo aparecen en el
   cuerpo) → *Actions → Recolectar DOF y noticias → Run workflow*, con «reprocesar_dof_dias».

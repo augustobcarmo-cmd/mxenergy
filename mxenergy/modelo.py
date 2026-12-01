@@ -1,4 +1,4 @@
-"""Forma de cada publicación guardada (DOF o noticia)."""
+"""Forma de cada publicación guardada (DOF, noticia o vigilancia)."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from mxenergy.reglas import Clasificacion
 # solo un extracto (`resumen`) y las coincidencias halladas en el cuerpo, que
 # bastan para reclasificar cuando cambian las reglas.
 COLUMNAS = [
-    "id",            # dof:<codNota> | n:<sha1(url)>
-    "tipo",          # dof | noticia
+    "id",            # dof:<codNota> | n:<sha1(url)> | cot:<símbolo>:<fecha>
+    "tipo",          # dof | noticia | vigilancia (grupo Canadian Solar, competidores y mercado)
     "fuente_id",     # dof, energia_estrategica, rss…
     "fuente",        # nombre para mostrar
     "titulo",
@@ -35,10 +35,16 @@ COLUMNAS = [
     "sin_texto",     # DOF: True si no se pudo descargar el texto (se reintenta)
     "primera_vez",   # ISO, cuándo lo vio el recolector por primera vez
     "actualizado",   # ISO, última vez que cambió
+    # Vigilancia (config/vigilancia.yaml), en todas las publicaciones:
+    "empresas",      # empresas mencionadas: «Canadian Solar, LONGi»
+    "vigilancia",    # etiquetas: grupo, competencia, oficial, cotizacion, modulos, baterias, comercio
+    "alerta",        # alarma | atencion | vacío
+    "alerta_motivo", # término o movimiento que la disparó
 ]
 
 SEP_MOTIVOS = " · "
 SEP_COINC = " | "
+PREFIJO_VIG = "vig:"   # coincidencias de la vigilancia (empresas en el cuerpo del DOF)
 
 
 def nuevo(**campos) -> dict:

@@ -67,15 +67,37 @@ class Red:
             raise ErrorRed(f"HTTP {r.status_code} en {url}")
         return r
 
-    def _como_navegador(self, url: str, verify: bool):
+    def post(self, url: str, data: dict | None = None, **kw) -> requests.Response:
+        """Envía un formulario (sin reintentos automáticos: quien llama decide)."""
+        with self._lock:
+            self.peticiones += 1
+        try:
+            r = self._sesion().post(url, data=data, timeout=self.timeout, **kw)
+        except requests.RequestException as e:
+            self._local.s = None
+            raise ErrorRed(f"{type(e).__name__}: {e}") from e
+        if r.status_code in (403, 503):
+            alterna = self._como_navegador(url, True, data=data)
+            if alterna is not None:
+                return alterna
+        if r.status_code >= 400:
+            raise ErrorRed(f"HTTP {r.status_code} en {url}")
+        return r
+
+    def _como_navegador(self, url: str, verify: bool, data: dict | None = None):
         try:
             from curl_cffi import requests as cffi
         except ImportError:
             return None
         try:
             time.sleep(1)
-            r = cffi.get(url, impersonate="chrome", timeout=self.timeout[1], verify=verify,
-                         headers={"Accept-Language": CABECERAS["Accept-Language"]})
+            cabeceras = {"Accept-Language": CABECERAS["Accept-Language"]}
+            if data is None:
+                r = cffi.get(url, impersonate="chrome", timeout=self.timeout[1], verify=verify,
+                             headers=cabeceras)
+            else:
+                r = cffi.post(url, data=data, impersonate="chrome", timeout=self.timeout[1],
+                              verify=verify, headers=cabeceras)
         except Exception as e:  # noqa: BLE001
             log.debug("curl_cffi falló en %s: %s", url, e)
             return None
