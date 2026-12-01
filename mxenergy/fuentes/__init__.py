@@ -59,6 +59,7 @@ def construir(cfg_fuentes: dict, solo: list[str] | None = None) -> list[Fuente]:
     mercado) heredan los valores de su sección y guardan sus notas con
     tipo «vigilancia».
     """
+    from mxenergy.fuentes.cenace import FuenteCENACE
     from mxenergy.fuentes.cotizaciones import FuenteCotizacion
     from mxenergy.fuentes.dof import FuenteDOF
     from mxenergy.fuentes.energia_estrategica import FuenteEE
@@ -73,6 +74,9 @@ def construir(cfg_fuentes: dict, solo: list[str] | None = None) -> list[Fuente]:
     dof_cfg = cfg_fuentes.get("dof") or {}
     if dof_cfg.get("activa", True):
         fuentes.append(FuenteDOF(dof_cfg))
+    cenace_cfg = cfg_fuentes.get("cenace") or {}
+    if cenace_cfg and cenace_cfg.get("activa", True):
+        fuentes.append(FuenteCENACE(cenace_cfg))
     for f in (cfg_fuentes.get("noticias") or {}).get("fuentes") or []:
         if not f.get("activa", True):
             continue

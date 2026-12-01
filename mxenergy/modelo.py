@@ -10,8 +10,8 @@ from mxenergy.reglas import Clasificacion
 # solo un extracto (`resumen`) y las coincidencias halladas en el cuerpo, que
 # bastan para reclasificar cuando cambian las reglas.
 COLUMNAS = [
-    "id",            # dof:<codNota> | n:<sha1(url)> | cot:<símbolo>:<fecha>
-    "tipo",          # dof | noticia | vigilancia (grupo Canadian Solar, competidores y mercado)
+    "id",            # dof:<codNota> | n:<sha1(url)> | cot:<símbolo>:<fecha> | cenace:<sha1>
+    "tipo",          # dof | cenace (avisos del SIM) | noticia | vigilancia (grupo Canadian Solar…)
     "fuente_id",     # dof, energia_estrategica, rss…
     "fuente",        # nombre para mostrar
     "titulo",

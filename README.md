@@ -17,6 +17,8 @@ viernes a domingo**. La edición en curso se va llenando a lo largo del día.
   con las relevantes arriba, por prioridad, y el motivo de cada una («Dependencia: CNE», «Título:
   almacenamiento de energía», «Fracción arancelaria: 8541.43 módulos fotovoltaicos»). Las demás quedan en
   «Todas las publicaciones del DOF».
+- **🏛️ CENACE · avisos del SIM** — el buzón de notificaciones del Área Pública del SIM (convocatorias y avisos al
+  mercado, ≈1 al mes, que casi nunca pasan por el DOF), debajo del DOF; si no hubo ninguno, una línea con el último.
 - **⚡ Energía Estratégica** — la fuente principal: su sección México y los listados de portada,
   almacenamiento, fotovoltaica y eólica, separados en México y región.
 - **📰 Otras fuentes** — Global Energy, Mexico Business News, PV Magazine México, Energía a Debate,

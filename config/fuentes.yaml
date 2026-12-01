@@ -14,6 +14,16 @@ dof:
   max_notas_por_corrida: 3000    # tope de notas cuyo texto se descarga en una corrida
   descargas_simultaneas: 4
 
+cenace:
+  # Buzón de notificaciones del Área Pública del SIM: convocatorias y avisos del
+  # CENACE al mercado (≈1 al mes; casi nunca pasan por el DOF). Todas se muestran.
+  activa: true
+  id: cenace_sim
+  nombre: CENACE · Área Pública del SIM
+  url: https://www.cenace.gob.mx/APSIM.aspx
+  ventana_dias: 60              # cada corrida revisa los últimos dos meses
+  ventana_inicial_dias: 3650    # la primera corrida guarda todo el buzón
+
 noticias:
   ventana_dias: 4                # cada corrida guarda lo publicado en los últimos N días
 
@@ -192,3 +202,4 @@ alertas:
   cotizacion_csiq: 3
   gnoticias_canadian_solar: 3
   csiq_comunicados: 3
+  cenace_sim: 3

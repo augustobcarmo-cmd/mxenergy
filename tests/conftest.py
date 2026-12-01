@@ -146,8 +146,12 @@ def semana_csiq(datos: dict) -> bytes:
     return re.sub(r"<tbody>.*?</tbody>", "<tbody>\n</tbody>", base, flags=re.S).encode("utf-8")
 
 
+URL_CENACE = "https://www.cenace.gob.mx/APSIM.aspx"
+
+
 def tabla_vigilancia() -> dict:
     return {
+        URL_CENACE: fixture("cenace_apsim.html"),
         f"{IR}/rss/news-releases.xml": fixture("csiq_comunicados.xml"),
         f"{IR}/rss/sec-filings.xml": fixture("csiq_sec.xml"),
         "https://csestorage.com/feed/": fixture("estorage_feed.xml"),
@@ -191,6 +195,8 @@ CONFIG_PRUEBA = {
         {"id": "mbn", "nombre": "Mexico Business News", "tipo": "mbn",
          "url": "https://mexicobusiness.news/energy", "prioridad": 2},
     ]},
+    "cenace": {"activa": True, "id": "cenace_sim", "url": URL_CENACE, "ventana_dias": 60,
+               "ventana_inicial_dias": 3650},
     "vigilancia": VIGILANCIA_PRUEBA,
     "alertas": {"dof": 2},
 }

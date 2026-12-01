@@ -28,9 +28,9 @@ EE = vista.FUENTE_PRINCIPAL
 
 
 @st.cache_data(ttl=600, show_spinner="Cargando publicaciones…")
-def cargar_datos(version: int = vista.VERSION_DATOS) -> vista.Datos:
-    # `version` cambia cuando cambia la forma de Datos: así no se sirve de la caché
-    # un objeto viejo, sin los campos nuevos.
+def cargar_datos(version: int = vista.VERSION_DATOS, origen: str = "") -> vista.Datos:
+    # `version` cambia cuando cambia la forma de Datos (así no se sirve de la caché un
+    # objeto viejo, sin los campos nuevos); `origen` separa la caché por carpeta de datos.
     return vista.cargar()
 
 
@@ -122,6 +122,11 @@ def tarjeta_noticia(r, reglas: Reglas, resumen: bool) -> None:
 ICONO_ALERTA = {"alarma": "🔴 ", "atencion": "🟠 "}
 
 
+def recortar_txt(texto: str, n: int) -> str:
+    texto = texto or ""
+    return texto if len(texto) <= n else texto[: n - 1].rsplit(" ", 1)[0] + "…"
+
+
 def pct(x: float | None, signo: bool = True) -> str:
     if x is None:
         return "—"
@@ -151,6 +156,17 @@ def tarjeta_vigilancia(r, vig: Vigilancia, empresas: bool = True, resumen: bool 
     st.markdown("  \n".join(lineas))
 
 
+def tarjeta_cenace(r, completo: bool = True) -> None:
+    """Aviso del buzón del SIM: título (enlace al documento), fecha y el mensaje."""
+    meta = " · ".join(m for m in [fecha_corta(r.fecha), r.etiquetas or ""] if m)
+    lineas = [f"**[{esc(r.titulo)}]({url_md(r.url)})**", f":gray[CENACE · {esc(meta)}]"]
+    texto = vista.resumen_util(r.titulo, r.resumen) if completo else ""
+    if texto:
+        texto = texto if len(texto) <= 420 else texto[:417].rsplit(" ", 1)[0] + "…"
+        lineas.append(f":gray[{esc(texto)}]")
+    st.markdown("  \n".join(lineas))
+
+
 def lista_alertas(df: pd.DataFrame) -> str:
     return "\n".join(f"- {ICONO_ALERTA.get(r.alerta, '')}[{esc(r.titulo)}]({url_md(r.url)}) · "
                      f"{esc(r.fuente)} · {fecha_corta(r.fecha)}" for r in df.itertuples())
@@ -175,7 +191,7 @@ def excel(df: pd.DataFrame) -> bytes:
 # --- datos -------------------------------------------------------------------------
 
 try:
-    datos = cargar_datos()
+    datos = cargar_datos(vista.VERSION_DATOS, os.environ.get("MXENERGY_DATOS", ""))
 except Exception as e:  # noqa: BLE001
     st.error(f"No se pudieron leer los datos ({type(e).__name__}: {e}). Vuelve a intentar en unos minutos.")
     st.stop()
@@ -350,6 +366,22 @@ with pestana_sintesis:
             tabla_enlaces(todo, {"fecha": "Fecha", "Edición": "Edición", "Dependencia": "Dependencia",
                                  "titulo": "Título", "prioridad": "Prioridad", "url": "Enlace"})
 
+    # CENACE: avisos del Área Pública del SIM (≈1 al mes). Discreto: si no hubo
+    # nada, una línea con el último, para saber que se revisó.
+    st.markdown("##### 🏛️ CENACE · avisos del SIM")
+    cenace_p = vista.buscar(periodo[periodo["tipo"] == "cenace"], filtro_texto) if filtro_texto else \
+        periodo[periodo["tipo"] == "cenace"]
+    if cenace_p.empty:
+        previos = items[(items["tipo"] == "cenace") & (items["fecha"] <= hasta.isoformat())]
+        linea = "Sin avisos nuevos del CENACE en el periodo."
+        if not previos.empty:
+            u = previos.sort_values("fecha").iloc[-1]
+            linea += (f" El último, del {fecha_corta(u['fecha'])}: [{esc(recortar_txt(u['titulo'], 110))}]"
+                      f"({url_md(u['url'])}).")
+        st.caption(linea)
+    for r in cenace_p.sort_values("fecha", ascending=False).itertuples():
+        tarjeta_cenace(r)
+
     # Energía Estratégica
     st.subheader("⚡ Energía Estratégica")
     if ee.empty:
@@ -504,7 +536,7 @@ with pestana_buscar:
         rango_b = st.date_input("Periodo", value=(max(primera, hoy - timedelta(days=90)), hoy),
                                 min_value=primera, max_value=hoy, format="DD/MM/YYYY", key="rango_b")
     with b2:
-        tipo_b = st.radio("Tipo", ["Todo", "DOF", "Noticias", "Vigilancia"], horizontal=True)
+        tipo_b = st.radio("Tipo", ["Todo", "DOF", "CENACE", "Noticias", "Vigilancia"], horizontal=True)
     with b3:
         solo_rel = st.checkbox("DOF: solo lo que pasó el filtro", value=True)
     res = items
@@ -512,6 +544,8 @@ with pestana_buscar:
         res = vista.en_periodo(res, rango_b[0], rango_b[1])
     if tipo_b == "DOF":
         res = res[res["tipo"] == "dof"]
+    elif tipo_b == "CENACE":
+        res = res[res["tipo"] == "cenace"]
     elif tipo_b == "Noticias":
         res = res[res["tipo"] == "noticia"]
     elif tipo_b == "Vigilancia":
@@ -532,6 +566,8 @@ with pestana_buscar:
         for r in res.head(300).itertuples():
             if r.tipo == "dof":
                 tarjeta_dof(r, reglas, motivos=False)
+            elif r.tipo == "cenace":
+                tarjeta_cenace(r, completo=False)
             elif r.tipo == "vigilancia":
                 tarjeta_vigilancia(r, vig, resumen=False)
             else:
@@ -604,6 +640,8 @@ lunes y la del lunes cubre de viernes a domingo. La edición en curso se va llen
 **De dónde sale.**
 - **DOF:** todas las publicaciones de cada día (matutina, vespertina y extraordinaria) desde la API oficial del
   SIDOF; si falla, desde el índice clásico de dof.gob.mx.
+- **CENACE:** el buzón de notificaciones del Área Pública del SIM (convocatorias y avisos al mercado, más o menos
+  uno al mes, que casi nunca pasan por el DOF). Se muestran todos, debajo del DOF.
 - **Energía Estratégica** (fuente principal): su sección México y los listados de portada, almacenamiento,
   fotovoltaica y eólica.
 - **Otras fuentes:** Global Energy, Mexico Business News, PV Magazine México, Energía a Debate, Energy News MX
