@@ -1,0 +1,68 @@
+12:47:24 | INFO    | Corrida 2026-12-01T12:47:24-06:00 · reglas 3bab1a19e46d · vigilancia a8f309d198bf · 11200 publicaciones guardadas
+12:47:25 | INFO    | DOF 2026-12-01: 199 notas (MAT); 0 textos nuevos
+12:47:25 | INFO    | DOF 2026-11-30: 68 notas (MAT); 0 textos nuevos
+12:47:26 | INFO    | DOF 2026-11-27: 84 notas (MAT/VES); 0 textos nuevos
+12:47:26 | INFO    | DOF 2026-11-26: 135 notas (MAT); 0 textos nuevos
+12:47:26 | INFO    | DOF 2026-11-25: 80 notas (MAT); 0 textos nuevos
+12:47:26 | INFO    | DOF 2026-11-24: 209 notas (MAT); 0 textos nuevos
+12:47:26 | INFO    | DOF 2026-11-23: 69 notas (MAT); 0 textos nuevos
+12:47:26 | INFO    | DOF: 0 encontradas, 0 nuevas, 0 actualizadas (1.9 s)
+12:47:34 | INFO    | Energía Estratégica: 40 enlaces en https://www.energiaestrategica.com/es/articles/mexico
+12:47:39 | INFO    | Energía Estratégica: 11 enlaces en https://www.energiaestrategica.com/energiaestrategica/es
+12:47:47 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/storage
+12:47:54 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/fotovoltaica
+12:48:00 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/eolica
+12:48:02 | INFO    | Energía Estratégica: 12 encontradas, 12 nuevas, 0 actualizadas (35.5 s)
+12:48:03 | INFO    | Global Energy: 12 encontradas, 3 nuevas, 0 actualizadas (1.1 s)
+12:48:04 | INFO    | Mexico Business News: 5 encontradas, 5 nuevas, 0 actualizadas (1.2 s)
+12:48:05 | INFO    | PV Magazine México: 9 encontradas, 5 nuevas, 0 actualizadas (0.4 s)
+12:48:09 | INFO    | Energía a Debate: 7 encontradas, 1 nuevas, 0 actualizadas (4.0 s)
+12:48:11 | INFO    | Energy News MX: 20 encontradas, 6 nuevas, 1 actualizadas (2.1 s)
+12:48:11 | INFO    | Energy21: 3 encontradas, 1 nuevas, 0 actualizadas (0.6 s)
+12:48:13 | DEBUG   | https://investors.canadiansolar.com/rss/news-releases.xml respondió a curl_cffi tras 403/503
+12:48:13 | INFO    | Canadian Solar · comunicados: 10 encontradas, 10 nuevas, 0 actualizadas (1.5 s)
+12:48:14 | DEBUG   | https://investors.canadiansolar.com/rss/sec-filings.xml respondió a curl_cffi tras 403/503
+12:48:14 | INFO    | Canadian Solar · SEC: 10 encontradas, 10 nuevas, 0 actualizadas (1.4 s)
+12:48:14 | INFO    | Recurrent Energy: 7 encontradas, 7 nuevas, 0 actualizadas (0.3 s)
+12:48:15 | INFO    | e-STORAGE: 2 encontradas, 2 nuevas, 0 actualizadas (0.7 s)
+12:48:16 | INFO    | Google Noticias · Canadian Solar: 32 encontradas, 32 nuevas, 0 actualizadas (0.6 s)
+12:48:16 | INFO    | PV Tech: 43 encontradas, 43 nuevas, 0 actualizadas (0.5 s)
+12:48:17 | INFO    | Energy-Storage.news: 33 encontradas, 33 nuevas, 0 actualizadas (0.5 s)
+12:48:24 | WARNING | pv magazine: El feed solo alcanzó hasta 2026-11-24 en 12 páginas
+12:48:24 | INFO    | pv magazine: 17 encontradas, 17 nuevas, 0 actualizadas (7.7 s)
+12:48:28 | INFO    | pv magazine USA: 11 encontradas, 11 nuevas, 0 actualizadas (3.4 s)
+12:49:53 | INFO    | ESS News: 14 encontradas, 14 nuevas, 0 actualizadas (85.4 s)
+12:49:53 | INFO    | TaiyangNews: 1 encontradas, 1 nuevas, 0 actualizadas (0.2 s)
+12:49:55 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:49:57 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:00 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:03 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:06 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:08 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:11 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:14 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:17 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:20 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:23 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:26 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:29 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:32 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:35 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:38 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:40 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:43 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:46 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:49 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:52 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:55 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:50:58 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:51:00 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:51:04 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:51:06 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:51:09 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:51:09 | INFO    | Cotización CSIQ (Nasdaq): 6 encontradas, 6 nuevas, 0 actualizadas (76.0 s)
+12:51:15 | INFO    | Vigilancia nueva (— → a8f309d198bf): 140 publicaciones reetiquetadas
+12:51:15 | WARNING | AVISO: ⚠️ Grupo Canadian Solar: CSIQ cae 8.2 % en un día: cierra en $5.05 (antes $5.50) el 30/11/2026 (+1)
+12:51:15 | WARNING |   alarma: 2026-11-30 · caída de 8.2 % en un día · CSIQ cae 8.2 % en un día: cierra en $5.05 (antes $5.50) el 30/11/2026
+12:51:15 | WARNING |   alarma: 2026-11-24 · caída de 14.9 % en un día · CSIQ cae 14.9 % en un día: cierra en $4.84 (antes $5.69) el 24/11/2026
+12:51:15 | INFO    | Fin: 11419 publicaciones (219 nuevas, 1 actualizadas, 140 reclasificadas) en 231 s, 96 peticiones

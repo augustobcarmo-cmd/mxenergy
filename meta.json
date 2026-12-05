@@ -1,0 +1,13 @@
+{
+ "actualizado": "2026-12-05T05:51:04-06:00",
+ "desde": "2017-01-24",
+ "hasta": "2026-12-05",
+ "total": 12063,
+ "ultima_corrida": {
+  "agregados": 2,
+  "alertas": [],
+  "inicio": "2026-12-05T05:51:04-06:00",
+  "segundos": 83.8
+ },
+ "version_reglas": "3bab1a19e46d"
+}

@@ -1,0 +1,24 @@
+19:22:43 | INFO    | Corrida 2026-11-29T19:22:43-06:00 · reglas 3bab1a19e46d · 10890 publicaciones guardadas
+19:22:44 | INFO    | DOF 2026-11-27: 167 notas (MAT/VES); 0 textos nuevos
+19:22:45 | INFO    | DOF 2026-11-26: 135 notas (MAT); 0 textos nuevos
+19:22:45 | INFO    | DOF 2026-11-25: 80 notas (MAT); 0 textos nuevos
+19:22:45 | INFO    | DOF 2026-11-24: 209 notas (MAT); 0 textos nuevos
+19:22:45 | INFO    | DOF 2026-11-23: 69 notas (MAT); 0 textos nuevos
+19:22:45 | INFO    | DOF 2026-11-20: 31 notas (MAT/VES); 0 textos nuevos
+19:22:45 | INFO    | DOF: 0 encontradas, 0 nuevas, 0 actualizadas (2.0 s)
+19:23:07 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/mexico no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+19:23:11 | INFO    | Energía Estratégica: 11 enlaces en https://www.energiaestrategica.com/energiaestrategica/es
+19:23:18 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/storage
+19:23:25 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/fotovoltaica
+19:23:32 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/eolica
+19:23:32 | INFO    | Energía Estratégica: 0 encontradas, 0 nuevas, 0 actualizadas (46.7 s)
+19:23:33 | INFO    | Global Energy: 12 encontradas, 0 nuevas, 0 actualizadas (0.9 s)
+19:23:33 | INFO    | Mexico Business News: 0 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+19:23:34 | INFO    | PV Magazine México: 9 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+19:23:35 | INFO    | Energía a Debate: 9 encontradas, 0 nuevas, 0 actualizadas (1.9 s)
+19:23:37 | INFO    | Energy News MX: 16 encontradas, 1 nuevas, 0 actualizadas (1.4 s)
+19:23:37 | INFO    | Energy21: 7 encontradas, 0 nuevas, 0 actualizadas (0.6 s)
+19:23:38 | INFO    | Fin: 10891 publicaciones (1 nuevas, 0 actualizadas, 0 reclasificadas) en 54 s, 18 peticiones

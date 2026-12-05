@@ -1,0 +1,1019 @@
+{
+ "CSIQ": {
+  "actualizado": "2026-12-05T05:51:04-06:00",
+  "empresa": "Canadian Solar",
+  "historial": [
+   {
+    "apertura": 17.7,
+    "cierre": 17.04,
+    "fecha": "2026-06-08",
+    "maximo": 17.99,
+    "minimo": 17.03,
+    "volumen": 1870345
+   },
+   {
+    "apertura": 17.38,
+    "cierre": 16.12,
+    "fecha": "2026-06-09",
+    "maximo": 17.68,
+    "minimo": 15.24,
+    "volumen": 2857798
+   },
+   {
+    "apertura": 16.0,
+    "cierre": 15.24,
+    "fecha": "2026-06-10",
+    "maximo": 16.1,
+    "minimo": 15.2,
+    "volumen": 2739501
+   },
+   {
+    "apertura": 15.5,
+    "cierre": 15.76,
+    "fecha": "2026-06-11",
+    "maximo": 15.76,
+    "minimo": 14.86,
+    "volumen": 2343814
+   },
+   {
+    "apertura": 16.22,
+    "cierre": 16.73,
+    "fecha": "2026-06-12",
+    "maximo": 17.12,
+    "minimo": 15.88,
+    "volumen": 3197609
+   },
+   {
+    "apertura": 17.14,
+    "cierre": 16.88,
+    "fecha": "2026-06-15",
+    "maximo": 17.62,
+    "minimo": 16.37,
+    "volumen": 2086570
+   },
+   {
+    "apertura": 16.62,
+    "cierre": 16.69,
+    "fecha": "2026-06-16",
+    "maximo": 17.29,
+    "minimo": 16.28,
+    "volumen": 1487276
+   },
+   {
+    "apertura": 16.94,
+    "cierre": 16.0,
+    "fecha": "2026-06-17",
+    "maximo": 17.27,
+    "minimo": 15.94,
+    "volumen": 2073921
+   },
+   {
+    "apertura": 16.28,
+    "cierre": 16.27,
+    "fecha": "2026-06-18",
+    "maximo": 16.47,
+    "minimo": 15.62,
+    "volumen": 2798831
+   },
+   {
+    "apertura": 16.41,
+    "cierre": 16.02,
+    "fecha": "2026-06-22",
+    "maximo": 16.5,
+    "minimo": 15.7,
+    "volumen": 1635744
+   },
+   {
+    "apertura": 15.47,
+    "cierre": 14.73,
+    "fecha": "2026-06-23",
+    "maximo": 15.7,
+    "minimo": 14.65,
+    "volumen": 2367623
+   },
+   {
+    "apertura": 15.15,
+    "cierre": 14.98,
+    "fecha": "2026-06-24",
+    "maximo": 15.59,
+    "minimo": 14.76,
+    "volumen": 1979495
+   },
+   {
+    "apertura": 15.5,
+    "cierre": 15.82,
+    "fecha": "2026-06-25",
+    "maximo": 15.95,
+    "minimo": 15.2,
+    "volumen": 1778791
+   },
+   {
+    "apertura": 15.41,
+    "cierre": 15.39,
+    "fecha": "2026-06-26",
+    "maximo": 15.77,
+    "minimo": 15.13,
+    "volumen": 8360630
+   },
+   {
+    "apertura": 15.58,
+    "cierre": 14.76,
+    "fecha": "2026-06-29",
+    "maximo": 15.61,
+    "minimo": 13.85,
+    "volumen": 2632259
+   },
+   {
+    "apertura": 15.25,
+    "cierre": 16.02,
+    "fecha": "2026-06-30",
+    "maximo": 16.09,
+    "minimo": 14.89,
+    "volumen": 2348026
+   },
+   {
+    "apertura": 15.71,
+    "cierre": 15.65,
+    "fecha": "2026-07-01",
+    "maximo": 16.28,
+    "minimo": 15.28,
+    "volumen": 1973759
+   },
+   {
+    "apertura": 15.69,
+    "cierre": 14.46,
+    "fecha": "2026-07-02",
+    "maximo": 15.88,
+    "minimo": 13.96,
+    "volumen": 2597456
+   },
+   {
+    "apertura": 14.74,
+    "cierre": 15.15,
+    "fecha": "2026-07-06",
+    "maximo": 15.69,
+    "minimo": 14.5,
+    "volumen": 1836981
+   },
+   {
+    "apertura": 14.5,
+    "cierre": 14.35,
+    "fecha": "2026-07-07",
+    "maximo": 14.77,
+    "minimo": 13.86,
+    "volumen": 3878410
+   },
+   {
+    "apertura": 14.2,
+    "cierre": 14.75,
+    "fecha": "2026-07-08",
+    "maximo": 14.77,
+    "minimo": 13.98,
+    "volumen": 2939854
+   },
+   {
+    "apertura": 15.26,
+    "cierre": 14.99,
+    "fecha": "2026-07-09",
+    "maximo": 15.62,
+    "minimo": 14.92,
+    "volumen": 2688874
+   },
+   {
+    "apertura": 14.95,
+    "cierre": 15.02,
+    "fecha": "2026-07-10",
+    "maximo": 15.44,
+    "minimo": 14.86,
+    "volumen": 1154578
+   },
+   {
+    "apertura": 14.67,
+    "cierre": 14.73,
+    "fecha": "2026-07-13",
+    "maximo": 15.16,
+    "minimo": 14.35,
+    "volumen": 2267407
+   },
+   {
+    "apertura": 15.38,
+    "cierre": 15.19,
+    "fecha": "2026-07-14",
+    "maximo": 16.14,
+    "minimo": 15.07,
+    "volumen": 2822858
+   },
+   {
+    "apertura": 15.56,
+    "cierre": 15.84,
+    "fecha": "2026-07-15",
+    "maximo": 16.71,
+    "minimo": 15.43,
+    "volumen": 2345004
+   },
+   {
+    "apertura": 15.64,
+    "cierre": 14.74,
+    "fecha": "2026-07-16",
+    "maximo": 15.66,
+    "minimo": 14.46,
+    "volumen": 2084776
+   },
+   {
+    "apertura": 14.35,
+    "cierre": 14.95,
+    "fecha": "2026-07-17",
+    "maximo": 15.45,
+    "minimo": 14.2,
+    "volumen": 2581275
+   },
+   {
+    "apertura": 15.15,
+    "cierre": 15.2,
+    "fecha": "2026-07-20",
+    "maximo": 15.25,
+    "minimo": 14.31,
+    "volumen": 1841574
+   },
+   {
+    "apertura": 15.54,
+    "cierre": 15.37,
+    "fecha": "2026-07-21",
+    "maximo": 15.9,
+    "minimo": 15.02,
+    "volumen": 2711239
+   },
+   {
+    "apertura": 15.89,
+    "cierre": 15.4,
+    "fecha": "2026-07-22",
+    "maximo": 16.21,
+    "minimo": 15.39,
+    "volumen": 1892533
+   },
+   {
+    "apertura": 15.49,
+    "cierre": 14.69,
+    "fecha": "2026-07-23",
+    "maximo": 15.79,
+    "minimo": 14.57,
+    "volumen": 1451219
+   },
+   {
+    "apertura": 14.68,
+    "cierre": 13.35,
+    "fecha": "2026-07-24",
+    "maximo": 14.68,
+    "minimo": 13.25,
+    "volumen": 2800547
+   },
+   {
+    "apertura": 13.74,
+    "cierre": 13.79,
+    "fecha": "2026-07-27",
+    "maximo": 14.08,
+    "minimo": 13.24,
+    "volumen": 2346953
+   },
+   {
+    "apertura": 13.4,
+    "cierre": 13.65,
+    "fecha": "2026-07-28",
+    "maximo": 13.76,
+    "minimo": 12.85,
+    "volumen": 1877394
+   },
+   {
+    "apertura": 13.91,
+    "cierre": 13.72,
+    "fecha": "2026-07-29",
+    "maximo": 14.32,
+    "minimo": 13.41,
+    "volumen": 1886674
+   },
+   {
+    "apertura": 14.39,
+    "cierre": 14.76,
+    "fecha": "2026-07-30",
+    "maximo": 14.85,
+    "minimo": 14.17,
+    "volumen": 2079837
+   },
+   {
+    "apertura": 15.13,
+    "cierre": 15.08,
+    "fecha": "2026-07-31",
+    "maximo": 15.22,
+    "minimo": 14.41,
+    "volumen": 1766086
+   },
+   {
+    "apertura": 15.08,
+    "cierre": 15.52,
+    "fecha": "2026-08-03",
+    "maximo": 16.46,
+    "minimo": 14.95,
+    "volumen": 1910864
+   },
+   {
+    "apertura": 15.79,
+    "cierre": 16.39,
+    "fecha": "2026-08-04",
+    "maximo": 16.43,
+    "minimo": 15.56,
+    "volumen": 1799554
+   },
+   {
+    "apertura": 15.91,
+    "cierre": 15.4,
+    "fecha": "2026-08-05",
+    "maximo": 15.97,
+    "minimo": 15.26,
+    "volumen": 2024235
+   },
+   {
+    "apertura": 15.24,
+    "cierre": 15.47,
+    "fecha": "2026-08-06",
+    "maximo": 15.88,
+    "minimo": 14.8,
+    "volumen": 2133229
+   },
+   {
+    "apertura": 15.7,
+    "cierre": 15.91,
+    "fecha": "2026-08-07",
+    "maximo": 16.34,
+    "minimo": 15.06,
+    "volumen": 1810133
+   },
+   {
+    "apertura": 15.91,
+    "cierre": 15.6,
+    "fecha": "2026-08-10",
+    "maximo": 15.91,
+    "minimo": 15.42,
+    "volumen": 1305425
+   },
+   {
+    "apertura": 15.95,
+    "cierre": 15.88,
+    "fecha": "2026-08-11",
+    "maximo": 16.19,
+    "minimo": 15.6,
+    "volumen": 1578978
+   },
+   {
+    "apertura": 16.47,
+    "cierre": 15.72,
+    "fecha": "2026-08-12",
+    "maximo": 16.48,
+    "minimo": 15.69,
+    "volumen": 1126479
+   },
+   {
+    "apertura": 15.6,
+    "cierre": 15.31,
+    "fecha": "2026-08-13",
+    "maximo": 16.04,
+    "minimo": 15.12,
+    "volumen": 1112903
+   },
+   {
+    "apertura": 15.31,
+    "cierre": 15.14,
+    "fecha": "2026-08-14",
+    "maximo": 15.67,
+    "minimo": 14.93,
+    "volumen": 1558418
+   },
+   {
+    "apertura": 15.17,
+    "cierre": 14.79,
+    "fecha": "2026-08-17",
+    "maximo": 15.27,
+    "minimo": 14.74,
+    "volumen": 1225515
+   },
+   {
+    "apertura": 14.3,
+    "cierre": 14.74,
+    "fecha": "2026-08-18",
+    "maximo": 14.89,
+    "minimo": 14.28,
+    "volumen": 1450758
+   },
+   {
+    "apertura": 14.98,
+    "cierre": 15.78,
+    "fecha": "2026-08-19",
+    "maximo": 15.92,
+    "minimo": 14.8,
+    "volumen": 1584365
+   },
+   {
+    "apertura": 15.69,
+    "cierre": 14.73,
+    "fecha": "2026-08-20",
+    "maximo": 15.93,
+    "minimo": 14.49,
+    "volumen": 2434674
+   },
+   {
+    "apertura": 15.0,
+    "cierre": 14.55,
+    "fecha": "2026-08-21",
+    "maximo": 15.15,
+    "minimo": 14.18,
+    "volumen": 1840068
+   },
+   {
+    "apertura": 14.45,
+    "cierre": 14.32,
+    "fecha": "2026-08-24",
+    "maximo": 14.58,
+    "minimo": 14.16,
+    "volumen": 1183512
+   },
+   {
+    "apertura": 14.61,
+    "cierre": 14.28,
+    "fecha": "2026-08-25",
+    "maximo": 14.68,
+    "minimo": 14.03,
+    "volumen": 1541612
+   },
+   {
+    "apertura": 14.25,
+    "cierre": 13.87,
+    "fecha": "2026-08-26",
+    "maximo": 14.31,
+    "minimo": 13.58,
+    "volumen": 1607742
+   },
+   {
+    "apertura": 13.41,
+    "cierre": 13.98,
+    "fecha": "2026-08-27",
+    "maximo": 14.31,
+    "minimo": 12.92,
+    "volumen": 3414429
+   },
+   {
+    "apertura": 13.65,
+    "cierre": 13.14,
+    "fecha": "2026-08-28",
+    "maximo": 13.78,
+    "minimo": 12.91,
+    "volumen": 3083232
+   },
+   {
+    "apertura": 13.1,
+    "cierre": 12.33,
+    "fecha": "2026-08-31",
+    "maximo": 13.12,
+    "minimo": 12.24,
+    "volumen": 3386657
+   },
+   {
+    "apertura": 12.18,
+    "cierre": 12.66,
+    "fecha": "2026-09-01",
+    "maximo": 12.81,
+    "minimo": 12.13,
+    "volumen": 2292290
+   },
+   {
+    "apertura": 12.67,
+    "cierre": 13.36,
+    "fecha": "2026-09-02",
+    "maximo": 13.39,
+    "minimo": 12.62,
+    "volumen": 2551685
+   },
+   {
+    "apertura": 13.31,
+    "cierre": 13.53,
+    "fecha": "2026-09-03",
+    "maximo": 13.69,
+    "minimo": 13.29,
+    "volumen": 1574149
+   },
+   {
+    "apertura": 13.5,
+    "cierre": 13.22,
+    "fecha": "2026-09-04",
+    "maximo": 13.66,
+    "minimo": 13.2,
+    "volumen": 1431152
+   },
+   {
+    "apertura": 13.41,
+    "cierre": 13.87,
+    "fecha": "2026-09-08",
+    "maximo": 14.23,
+    "minimo": 13.26,
+    "volumen": 2431084
+   },
+   {
+    "apertura": 13.78,
+    "cierre": 13.46,
+    "fecha": "2026-09-09",
+    "maximo": 14.19,
+    "minimo": 13.26,
+    "volumen": 1696954
+   },
+   {
+    "apertura": 13.11,
+    "cierre": 13.03,
+    "fecha": "2026-09-10",
+    "maximo": 13.41,
+    "minimo": 12.75,
+    "volumen": 1634024
+   },
+   {
+    "apertura": 13.06,
+    "cierre": 12.76,
+    "fecha": "2026-09-11",
+    "maximo": 13.26,
+    "minimo": 12.7,
+    "volumen": 1700946
+   },
+   {
+    "apertura": 12.55,
+    "cierre": 12.95,
+    "fecha": "2026-09-14",
+    "maximo": 12.99,
+    "minimo": 12.42,
+    "volumen": 1114838
+   },
+   {
+    "apertura": 12.79,
+    "cierre": 12.24,
+    "fecha": "2026-09-15",
+    "maximo": 12.94,
+    "minimo": 12.16,
+    "volumen": 1397656
+   },
+   {
+    "apertura": 12.4,
+    "cierre": 11.34,
+    "fecha": "2026-09-16",
+    "maximo": 12.44,
+    "minimo": 11.1,
+    "volumen": 2929021
+   },
+   {
+    "apertura": 11.53,
+    "cierre": 11.75,
+    "fecha": "2026-09-17",
+    "maximo": 12.02,
+    "minimo": 11.53,
+    "volumen": 2102965
+   },
+   {
+    "apertura": 11.86,
+    "cierre": 11.4,
+    "fecha": "2026-09-18",
+    "maximo": 11.91,
+    "minimo": 11.14,
+    "volumen": 2313651
+   },
+   {
+    "apertura": 11.65,
+    "cierre": 11.77,
+    "fecha": "2026-09-21",
+    "maximo": 11.79,
+    "minimo": 11.27,
+    "volumen": 1454088
+   },
+   {
+    "apertura": 11.77,
+    "cierre": 11.77,
+    "fecha": "2026-09-22",
+    "maximo": 11.83,
+    "minimo": 11.62,
+    "volumen": 1247955
+   },
+   {
+    "apertura": 11.66,
+    "cierre": 11.34,
+    "fecha": "2026-09-23",
+    "maximo": 11.71,
+    "minimo": 11.17,
+    "volumen": 1600029
+   },
+   {
+    "apertura": 11.17,
+    "cierre": 10.95,
+    "fecha": "2026-09-24",
+    "maximo": 11.17,
+    "minimo": 10.7,
+    "volumen": 2763954
+   },
+   {
+    "apertura": 11.09,
+    "cierre": 10.8,
+    "fecha": "2026-09-25",
+    "maximo": 11.16,
+    "minimo": 10.71,
+    "volumen": 2005097
+   },
+   {
+    "apertura": 10.7,
+    "cierre": 10.42,
+    "fecha": "2026-09-28",
+    "maximo": 10.79,
+    "minimo": 10.34,
+    "volumen": 1679616
+   },
+   {
+    "apertura": 10.57,
+    "cierre": 11.55,
+    "fecha": "2026-09-29",
+    "maximo": 11.75,
+    "minimo": 10.35,
+    "volumen": 3592721
+   },
+   {
+    "apertura": 11.54,
+    "cierre": 11.52,
+    "fecha": "2026-09-30",
+    "maximo": 11.69,
+    "minimo": 11.04,
+    "volumen": 1954897
+   },
+   {
+    "apertura": 11.39,
+    "cierre": 11.27,
+    "fecha": "2026-10-01",
+    "maximo": 11.58,
+    "minimo": 10.95,
+    "volumen": 1497546
+   },
+   {
+    "apertura": 11.62,
+    "cierre": 11.19,
+    "fecha": "2026-10-02",
+    "maximo": 11.69,
+    "minimo": 11.17,
+    "volumen": 1173426
+   },
+   {
+    "apertura": 11.19,
+    "cierre": 11.19,
+    "fecha": "2026-10-05",
+    "maximo": 11.2,
+    "minimo": 10.88,
+    "volumen": 1113917
+   },
+   {
+    "apertura": 11.39,
+    "cierre": 11.54,
+    "fecha": "2026-10-06",
+    "maximo": 11.68,
+    "minimo": 11.3,
+    "volumen": 1175725
+   },
+   {
+    "apertura": 11.16,
+    "cierre": 11.25,
+    "fecha": "2026-10-07",
+    "maximo": 11.28,
+    "minimo": 11.01,
+    "volumen": 1255629
+   },
+   {
+    "apertura": 11.23,
+    "cierre": 11.02,
+    "fecha": "2026-10-08",
+    "maximo": 11.32,
+    "minimo": 10.6,
+    "volumen": 1885969
+   },
+   {
+    "apertura": 11.09,
+    "cierre": 11.38,
+    "fecha": "2026-10-09",
+    "maximo": 11.42,
+    "minimo": 10.91,
+    "volumen": 1593039
+   },
+   {
+    "apertura": 11.17,
+    "cierre": 11.04,
+    "fecha": "2026-10-12",
+    "maximo": 11.35,
+    "minimo": 10.91,
+    "volumen": 1278302
+   },
+   {
+    "apertura": 11.04,
+    "cierre": 11.21,
+    "fecha": "2026-10-13",
+    "maximo": 11.29,
+    "minimo": 10.74,
+    "volumen": 1324126
+   },
+   {
+    "apertura": 10.88,
+    "cierre": 10.33,
+    "fecha": "2026-10-14",
+    "maximo": 10.88,
+    "minimo": 10.3,
+    "volumen": 1973129
+   },
+   {
+    "apertura": 10.12,
+    "cierre": 10.57,
+    "fecha": "2026-10-15",
+    "maximo": 10.62,
+    "minimo": 9.95,
+    "volumen": 1708165
+   },
+   {
+    "apertura": 10.55,
+    "cierre": 9.81,
+    "fecha": "2026-10-16",
+    "maximo": 10.55,
+    "minimo": 9.76,
+    "volumen": 2656937
+   },
+   {
+    "apertura": 9.83,
+    "cierre": 9.57,
+    "fecha": "2026-10-19",
+    "maximo": 9.91,
+    "minimo": 9.3,
+    "volumen": 1929155
+   },
+   {
+    "apertura": 9.5,
+    "cierre": 9.77,
+    "fecha": "2026-10-20",
+    "maximo": 10.05,
+    "minimo": 9.49,
+    "volumen": 1313484
+   },
+   {
+    "apertura": 9.91,
+    "cierre": 9.83,
+    "fecha": "2026-10-21",
+    "maximo": 9.95,
+    "minimo": 9.68,
+    "volumen": 1186338
+   },
+   {
+    "apertura": 9.53,
+    "cierre": 9.22,
+    "fecha": "2026-10-22",
+    "maximo": 9.8,
+    "minimo": 9.04,
+    "volumen": 2161370
+   },
+   {
+    "apertura": 9.17,
+    "cierre": 9.23,
+    "fecha": "2026-10-23",
+    "maximo": 9.42,
+    "minimo": 8.94,
+    "volumen": 1245682
+   },
+   {
+    "apertura": 9.3,
+    "cierre": 8.85,
+    "fecha": "2026-10-26",
+    "maximo": 9.3,
+    "minimo": 8.79,
+    "volumen": 1774969
+   },
+   {
+    "apertura": 9.1,
+    "cierre": 9.67,
+    "fecha": "2026-10-27",
+    "maximo": 9.74,
+    "minimo": 9.08,
+    "volumen": 1882846
+   },
+   {
+    "apertura": 9.41,
+    "cierre": 9.59,
+    "fecha": "2026-10-28",
+    "maximo": 9.61,
+    "minimo": 9.17,
+    "volumen": 1453457
+   },
+   {
+    "apertura": 9.68,
+    "cierre": 9.35,
+    "fecha": "2026-10-29",
+    "maximo": 9.7,
+    "minimo": 9.16,
+    "volumen": 1344949
+   },
+   {
+    "apertura": 8.91,
+    "cierre": 9.26,
+    "fecha": "2026-10-30",
+    "maximo": 9.28,
+    "minimo": 8.9,
+    "volumen": 2053744
+   },
+   {
+    "apertura": 9.42,
+    "cierre": 9.41,
+    "fecha": "2026-11-02",
+    "maximo": 9.89,
+    "minimo": 9.38,
+    "volumen": 1504216
+   },
+   {
+    "apertura": 9.6,
+    "cierre": 10.1,
+    "fecha": "2026-11-03",
+    "maximo": 10.27,
+    "minimo": 9.45,
+    "volumen": 2469615
+   },
+   {
+    "apertura": 11.01,
+    "cierre": 10.78,
+    "fecha": "2026-11-04",
+    "maximo": 11.69,
+    "minimo": 10.68,
+    "volumen": 5705104
+   },
+   {
+    "apertura": 11.04,
+    "cierre": 10.31,
+    "fecha": "2026-11-05",
+    "maximo": 11.25,
+    "minimo": 9.69,
+    "volumen": 3273127
+   },
+   {
+    "apertura": 10.41,
+    "cierre": 11.12,
+    "fecha": "2026-11-06",
+    "maximo": 11.52,
+    "minimo": 10.1,
+    "volumen": 2836544
+   },
+   {
+    "apertura": 11.05,
+    "cierre": 10.82,
+    "fecha": "2026-11-09",
+    "maximo": 11.15,
+    "minimo": 10.21,
+    "volumen": 2712664
+   },
+   {
+    "apertura": 10.43,
+    "cierre": 10.14,
+    "fecha": "2026-11-10",
+    "maximo": 10.53,
+    "minimo": 9.91,
+    "volumen": 2531249
+   },
+   {
+    "apertura": 10.34,
+    "cierre": 10.17,
+    "fecha": "2026-11-11",
+    "maximo": 10.5,
+    "minimo": 10.05,
+    "volumen": 1388542
+   },
+   {
+    "apertura": 9.76,
+    "cierre": 10.04,
+    "fecha": "2026-11-12",
+    "maximo": 10.1,
+    "minimo": 9.66,
+    "volumen": 2206933
+   },
+   {
+    "apertura": 10.0,
+    "cierre": 9.88,
+    "fecha": "2026-11-13",
+    "maximo": 10.04,
+    "minimo": 9.55,
+    "volumen": 1480514
+   },
+   {
+    "apertura": 9.5,
+    "cierre": 9.16,
+    "fecha": "2026-11-16",
+    "maximo": 9.52,
+    "minimo": 9.14,
+    "volumen": 1993114
+   },
+   {
+    "apertura": 9.19,
+    "cierre": 7.8,
+    "fecha": "2026-11-17",
+    "maximo": 9.19,
+    "minimo": 7.76,
+    "volumen": 3968397
+   },
+   {
+    "apertura": 7.91,
+    "cierre": 7.94,
+    "fecha": "2026-11-18",
+    "maximo": 8.29,
+    "minimo": 7.58,
+    "volumen": 2561731
+   },
+   {
+    "apertura": 8.04,
+    "cierre": 8.02,
+    "fecha": "2026-11-19",
+    "maximo": 8.35,
+    "minimo": 7.85,
+    "volumen": 2194909
+   },
+   {
+    "apertura": 7.9,
+    "cierre": 6.02,
+    "fecha": "2026-11-20",
+    "maximo": 7.9,
+    "minimo": 5.71,
+    "volumen": 11310294
+   },
+   {
+    "apertura": 6.45,
+    "cierre": 5.69,
+    "fecha": "2026-11-23",
+    "maximo": 6.5,
+    "minimo": 5.43,
+    "volumen": 6866564
+   },
+   {
+    "apertura": 5.48,
+    "cierre": 4.84,
+    "fecha": "2026-11-24",
+    "maximo": 5.48,
+    "minimo": 4.75,
+    "volumen": 7434157
+   },
+   {
+    "apertura": 4.53,
+    "cierre": 5.45,
+    "fecha": "2026-11-25",
+    "maximo": 5.45,
+    "minimo": 4.24,
+    "volumen": 5269518
+   },
+   {
+    "apertura": 5.59,
+    "cierre": 5.5,
+    "fecha": "2026-11-27",
+    "maximo": 5.7,
+    "minimo": 5.38,
+    "volumen": 2106163
+   },
+   {
+    "apertura": 5.45,
+    "cierre": 5.05,
+    "fecha": "2026-11-30",
+    "maximo": 5.47,
+    "minimo": 5.0,
+    "volumen": 4190526
+   },
+   {
+    "apertura": 5.13,
+    "cierre": 5.3,
+    "fecha": "2026-12-01",
+    "maximo": 5.69,
+    "minimo": 5.13,
+    "volumen": 4801074
+   },
+   {
+    "apertura": 5.23,
+    "cierre": 5.49,
+    "fecha": "2026-12-02",
+    "maximo": 5.64,
+    "minimo": 5.07,
+    "volumen": 4627824
+   },
+   {
+    "apertura": 4.92,
+    "cierre": 4.42,
+    "fecha": "2026-12-03",
+    "maximo": 5.25,
+    "minimo": 4.35,
+    "volumen": 10256757
+   },
+   {
+    "apertura": 4.28,
+    "cierre": 3.94,
+    "fecha": "2026-12-04",
+    "maximo": 4.33,
+    "minimo": 3.75,
+    "volumen": 8079034
+   }
+  ],
+  "nombre": "Cotización CSIQ (Nasdaq)",
+  "simbolo": "CSIQ",
+  "url": "https://investors.canadiansolar.com/stock/historical-price-lookup"
+ }
+}

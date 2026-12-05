@@ -1,0 +1,41 @@
+12:15:02 | INFO    | Corrida 2026-12-02T12:15:01-06:00 · reglas 3bab1a19e46d · vigilancia a8f309d198bf · 11692 publicaciones guardadas
+12:15:02 | INFO    | DOF 2026-12-02: 80 notas (MAT); 0 textos nuevos
+12:15:02 | INFO    | DOF 2026-12-01: 199 notas (MAT); 0 textos nuevos
+12:15:03 | INFO    | DOF 2026-11-30: 68 notas (MAT); 0 textos nuevos
+12:15:03 | INFO    | DOF 2026-11-27: 84 notas (MAT/VES); 0 textos nuevos
+12:15:03 | INFO    | DOF 2026-11-26: 135 notas (MAT); 0 textos nuevos
+12:15:03 | INFO    | DOF 2026-11-25: 80 notas (MAT); 0 textos nuevos
+12:15:04 | INFO    | DOF 2026-11-24: 209 notas (MAT); 0 textos nuevos
+12:15:04 | INFO    | DOF 2026-11-23: 69 notas (MAT); 0 textos nuevos
+12:15:04 | INFO    | DOF: 0 encontradas, 0 nuevas, 0 actualizadas (2.2 s)
+12:15:05 | INFO    | CENACE · Área Pública del SIM: 4 encontradas, 0 nuevas, 0 actualizadas (1.0 s)
+12:15:16 | INFO    | Energía Estratégica: 40 enlaces en https://www.energiaestrategica.com/es/articles/mexico
+12:15:21 | INFO    | Energía Estratégica: 11 enlaces en https://www.energiaestrategica.com/energiaestrategica/es
+12:15:28 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/storage
+12:15:34 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/fotovoltaica
+12:15:41 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/eolica
+12:15:41 | INFO    | Energía Estratégica: 0 encontradas, 0 nuevas, 0 actualizadas (36.1 s)
+12:15:42 | INFO    | Global Energy: 17 encontradas, 1 nuevas, 0 actualizadas (1.5 s)
+12:15:43 | INFO    | Mexico Business News: 0 encontradas, 0 nuevas, 0 actualizadas (0.7 s)
+12:15:44 | INFO    | PV Magazine México: 14 encontradas, 3 nuevas, 0 actualizadas (1.2 s)
+12:15:48 | INFO    | Energía a Debate: 7 encontradas, 0 nuevas, 0 actualizadas (3.7 s)
+12:15:50 | INFO    | Energy News MX: 30 encontradas, 2 nuevas, 0 actualizadas (2.2 s)
+12:15:51 | INFO    | Energy21: 7 encontradas, 1 nuevas, 0 actualizadas (0.9 s)
+12:15:53 | DEBUG   | https://investors.canadiansolar.com/rss/news-releases.xml respondió a curl_cffi tras 403/503
+12:15:53 | INFO    | Canadian Solar · comunicados: 0 encontradas, 0 nuevas, 0 actualizadas (1.5 s)
+12:15:54 | DEBUG   | https://investors.canadiansolar.com/rss/sec-filings.xml respondió a curl_cffi tras 403/503
+12:15:54 | INFO    | Canadian Solar · SEC: 0 encontradas, 0 nuevas, 0 actualizadas (1.2 s)
+12:15:54 | INFO    | Recurrent Energy: 0 encontradas, 0 nuevas, 0 actualizadas (0.1 s)
+12:15:55 | INFO    | e-STORAGE: 0 encontradas, 0 nuevas, 0 actualizadas (0.6 s)
+12:15:55 | INFO    | Google Noticias · Canadian Solar: 33 encontradas, 2 nuevas, 0 actualizadas (0.5 s)
+12:15:55 | INFO    | PV Tech: 6 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+12:15:56 | INFO    | Energy-Storage.news: 4 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+12:15:57 | INFO    | pv magazine: 10 encontradas, 0 nuevas, 0 actualizadas (1.6 s)
+12:15:58 | INFO    | pv magazine USA: 4 encontradas, 0 nuevas, 0 actualizadas (0.8 s)
+12:16:31 | INFO    | ESS News: 5 encontradas, 0 nuevas, 0 actualizadas (32.6 s)
+12:16:31 | INFO    | TaiyangNews: 0 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+12:16:32 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:16:34 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:16:37 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+12:16:37 | INFO    | Cotización CSIQ (Nasdaq): 6 encontradas, 0 nuevas, 0 actualizadas (6.6 s)
+12:16:37 | INFO    | Fin: 11701 publicaciones (9 nuevas, 0 actualizadas, 0 reclasificadas) en 96 s, 47 peticiones
