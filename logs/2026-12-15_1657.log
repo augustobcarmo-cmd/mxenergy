@@ -1,0 +1,117 @@
+16:58:00 | INFO    | Corrida 2026-12-15T16:57:59-06:00 · reglas 3bab1a19e46d · vigilancia a8f309d198bf · 13259 publicaciones guardadas
+16:58:01 | INFO    | DOF 2026-12-15: 156 notas (MAT); 0 textos nuevos
+16:58:01 | INFO    | DOF 2026-12-14: 57 notas (MAT); 0 textos nuevos
+16:58:01 | INFO    | DOF 2026-12-11: 76 notas (MAT/VES); 0 textos nuevos
+16:58:02 | INFO    | DOF 2026-12-10: 146 notas (MAT/VES); 0 textos nuevos
+16:58:02 | INFO    | DOF 2026-12-09: 84 notas (MAT); 0 textos nuevos
+16:58:02 | INFO    | DOF 2026-12-08: 198 notas (MAT); 0 textos nuevos
+16:58:02 | INFO    | DOF 2026-12-07: 105 notas (MAT/VES); 0 textos nuevos
+16:58:02 | INFO    | DOF: 0 encontradas, 0 nuevas, 0 actualizadas (2.6 s)
+16:58:03 | INFO    | CENACE · Área Pública del SIM: 4 encontradas, 0 nuevas, 0 actualizadas (0.8 s)
+16:58:11 | INFO    | Energía Estratégica: 40 enlaces en https://www.energiaestrategica.com/es/articles/mexico
+16:58:15 | INFO    | Energía Estratégica: 11 enlaces en https://www.energiaestrategica.com/energiaestrategica/es
+16:58:22 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/storage
+16:58:29 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/fotovoltaica
+16:58:35 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/eolica
+16:58:36 | INFO    | Energía Estratégica: 1 encontradas, 1 nuevas, 0 actualizadas (32.5 s)
+16:58:37 | INFO    | Global Energy: 13 encontradas, 3 nuevas, 0 actualizadas (1.1 s)
+16:58:38 | INFO    | Mexico Business News: 0 encontradas, 0 nuevas, 0 actualizadas (0.9 s)
+16:58:38 | INFO    | PV Magazine México: 8 encontradas, 2 nuevas, 0 actualizadas (0.4 s)
+16:59:42 | ERROR   | Energía a Debate falló: ErrorRed: ConnectionError: HTTPSConnectionPool(host='energiaadebate.com', port=443): Read timed out.
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/response.py", line 949, in _error_catcher
+    yield
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/response.py", line 1487, in read_chunked
+    self._update_chunk_length()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/response.py", line 1392, in _update_chunk_length
+    line = self._fp.fp.readline(_MAX_CHUNK_LINE_LENGTH + 1)  # type: ignore[union-attr]
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socket.py", line 723, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/ssl.py", line 1315, in recv_into
+    return self.read(nbytes, buffer)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/ssl.py", line 1149, in read
+    return self._sslobj.read(len, buffer)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+TimeoutError: The read operation timed out
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/requests/models.py", line 937, in generate
+    yield from self.raw.stream(chunk_size, decode_content=True)
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/response.py", line 1307, in stream
+    yield from self.read_chunked(amt, decode_content=decode_content)
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/response.py", line 1464, in read_chunked
+    with self._error_catcher():
+         ~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/response.py", line 954, in _error_catcher
+    raise ReadTimeoutError(self._pool, None, "Read timed out.") from e  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+urllib3.exceptions.ReadTimeoutError: HTTPSConnectionPool(host='energiaadebate.com', port=443): Read timed out.
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 58, in get
+    r = self._sesion().get(url, timeout=self.timeout, verify=verify, **kw)
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/requests/sessions.py", line 671, in get
+    return self.request("GET", url, params=params, **kwargs)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/requests/sessions.py", line 651, in request
+    resp = self.send(prep, **send_kwargs)
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/requests/sessions.py", line 827, in send
+    r.content
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/requests/models.py", line 1042, in content
+    self._content = b"".join(self.iter_content(CONTENT_CHUNK_SIZE)) or b""
+                    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/requests/models.py", line 943, in generate
+    raise ConnectionError(e)
+requests.exceptions.ConnectionError: HTTPSConnectionPool(host='energiaadebate.com', port=443): Read timed out.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/recolector.py", line 213, in correr
+    nuevos = fuente.recolectar(ctx)
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/fuentes/rss.py", line 97, in recolectar
+    contenido = ctx.red.contenido(self.url_pagina(n))
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 119, in contenido
+    return self.get(url, **kw).content
+           ~~~~~~~~^^^^^^^^^^^
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 61, in get
+    raise ErrorRed(f"{type(e).__name__}: {e}") from e
+mxenergy.red.ErrorRed: ConnectionError: HTTPSConnectionPool(host='energiaadebate.com', port=443): Read timed out.
+16:59:42 | INFO    | Energía a Debate: 0 encontradas, 0 nuevas, 0 actualizadas (64.3 s) — ERROR ErrorRed: ConnectionError: HTTPSConnectionPool(host='energiaadebate.com', port=443): Read timed out.
+16:59:44 | INFO    | Energy News MX: 19 encontradas, 0 nuevas, 0 actualizadas (1.2 s)
+16:59:44 | INFO    | Energy21: 9 encontradas, 2 nuevas, 1 actualizadas (0.7 s)
+16:59:46 | DEBUG   | https://investors.canadiansolar.com/rss/news-releases.xml respondió a curl_cffi tras 403/503
+16:59:46 | INFO    | Canadian Solar · comunicados: 0 encontradas, 0 nuevas, 0 actualizadas (1.3 s)
+16:59:47 | DEBUG   | https://investors.canadiansolar.com/rss/sec-filings.xml respondió a curl_cffi tras 403/503
+16:59:47 | INFO    | Canadian Solar · SEC: 0 encontradas, 0 nuevas, 0 actualizadas (1.4 s)
+16:59:47 | INFO    | Recurrent Energy: 0 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+16:59:47 | INFO    | e-STORAGE: 0 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+16:59:48 | INFO    | Google Noticias · Canadian Solar: 30 encontradas, 0 nuevas, 1 actualizadas (0.6 s)
+16:59:48 | INFO    | PV Tech: 3 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+16:59:49 | INFO    | Energy-Storage.news: 3 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+16:59:52 | INFO    | pv magazine: 3 encontradas, 0 nuevas, 0 actualizadas (3.1 s)
+16:59:53 | INFO    | pv magazine USA: 2 encontradas, 0 nuevas, 0 actualizadas (1.0 s)
+17:00:04 | INFO    | ESS News: 6 encontradas, 0 nuevas, 0 actualizadas (10.6 s)
+17:00:04 | ERROR   | TaiyangNews falló: RuntimeError: El feed no trajo entradas
+Traceback (most recent call last):
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/recolector.py", line 213, in correr
+    nuevos = fuente.recolectar(ctx)
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/fuentes/rss.py", line 106, in recolectar
+    raise RuntimeError("El feed no trajo entradas")
+RuntimeError: El feed no trajo entradas
+17:00:04 | INFO    | TaiyangNews: 0 encontradas, 0 nuevas, 0 actualizadas (0.1 s) — ERROR RuntimeError: El feed no trajo entradas
+17:00:06 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+17:00:07 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+17:00:10 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+17:00:10 | INFO    | Cotización CSIQ (Nasdaq): 10 encontradas, 0 nuevas, 0 actualizadas (6.2 s)
+17:00:10 | INFO    | Fin: 13267 publicaciones (8 nuevas, 2 actualizadas, 0 reclasificadas) en 131 s, 40 peticiones
