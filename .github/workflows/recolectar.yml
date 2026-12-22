@@ -51,9 +51,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Si esto falla, la corrida se detiene. Sin el historial, el recolector empezaría de
+      # cero y el último paso publicaría una rama casi vacía encima de la buena.
       - name: Traer la rama datos
         uses: actions/checkout@v4
-        continue-on-error: true    # la primera vez no existe
         with:
           ref: datos
           path: datos_rama
