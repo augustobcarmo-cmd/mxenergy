@@ -1,0 +1,353 @@
+"""CNE, CFE (SCOEE) y SEMARNAT: lectura de sus documentos, qué se guarda y qué pasa de una corrida a otra."""
+
+import json
+import re
+from datetime import date, datetime
+
+import pytest
+from conftest import (CFG_CFE, CFG_CNE, CFG_SEMARNAT, URL_SCOEE, RedFalsa, contexto, fixture, post_oficiales, tabla_oficiales)
+
+from mxenergy import tiempo
+from mxenergy.almacen import Almacen
+from mxenergy.fuentes import oficial
+from mxenergy.fuentes.cfe import (FuenteCFE, adjudicatario, leer_ficha, leer_lista, lista_documentos, nombre_procedimiento)
+from mxenergy.fuentes.cne import DATOS_ABIERTOS, FuenteCNE, leer_articulo, leer_listado, leer_listas, leer_orden, leer_pdfs, paginas_pdf
+from mxenergy.fuentes.semarnat import FuenteSEMARNAT, leer_gaceta, nombre_proyecto, url_gaceta
+from mxenergy.recolector import correr, reclasificar
+from mxenergy.red import ErrorRed
+from mxenergy.texto import capitalizar, empresa, oracion
+
+DIC23 = date(2026, 12, 23)
+
+
+def por_id(items):
+    return {i["id"]: i for i in items}
+
+
+def ctx_dic(reglas, red, estado=None, hoy=DIC23, hora=5, **kw):
+    c = contexto(reglas, red, estado=estado, hoy=hoy, **kw)
+    c.ahora = datetime(hoy.year, hoy.month, hoy.day, hora, 17, tzinfo=tiempo.TZ)
+    return c
+
+
+# --- textos en mayúsculas -----------------------------------------------------------
+
+@pytest.mark.parametrize("crudo, limpio", [
+    ("GRUPO ENERGETICO DEL NORTE SA DE CV", "GRUPO ENERGETICO DEL NORTE, S.A. de C.V."),
+    ("Arroyo Viento del Norte, S. de R. L. de C. V.,", "Arroyo Viento del Norte, S. de R.L. de C.V."),
+    ("MINAS DE SAN NICOLAS S.A.P.I. DE.C.V.", "MINAS DE SAN NICOLAS, S.A.P.I. de C.V."),
+    ("CONSTRUCTORA DEL PACIFICO, S, DE R. L. DE C. V.", "CONSTRUCTORA DEL PACIFICO, S. de R.L. de C.V."),
+    ("Comisión Federal de Electricidad", "Comisión Federal de Electricidad"),
+])
+def test_razon_social(crudo, limpio):
+    assert empresa(crudo) == limpio
+
+
+def test_nombres_y_parrafos_en_mayusculas():
+    assert capitalizar("CENTRAL FOTOVOLTAICA EL PALMAR") == "Central Fotovoltaica El Palmar"
+    assert capitalizar("SUBESTACION ELECTRICA (SE) EL PALMAR BANCO 3") == "Subestación Eléctrica (SE) El Palmar Banco 3"
+    assert capitalizar("P18-OR1 SUMINISTRO DE ENERGIA EN 115 KV") == "P18-OR1 Suministro de Energía en 115 kV"
+    s = oracion("CONSTRUCCION DE UNA CENTRAL DE 120 MW EN EL MUNICIPIO DE LA PAZ, BAJA CALIFORNIA SUR. SE CONECTA A LA SE OLAS ALTAS.", ("LA PAZ",))
+    assert s.startswith("Construcción de una central de 120 MW en el municipio de La Paz, Baja California Sur. Se conecta a la SE Olas Altas")
+
+
+# --- con qué fecha se guarda lo que se publica tarde ----------------------------------
+
+@pytest.mark.parametrize("oficial_, hora, esperada", [
+    (date(2026, 12, 22), 5, date(2026, 12, 22)),       # la síntesis del 23 cubre el 22 y a las 5 todavía no se lee
+    (date(2026, 12, 22), 13, DIC23),                   # a la 1 ya se leyó: va en la siguiente
+    (DIC23, 13, DIC23),
+    (date(2026, 12, 15), 5, DIC23),                    # el orden del día de una sesión de la semana pasada
+])
+def test_lo_que_llega_tarde_cae_en_una_sintesis_sin_leer(reglas, oficial_, hora, esperada):
+    ctx = ctx_dic(reglas, RedFalsa(), hora=hora)
+    assert oficial.fecha_visible(ctx, oficial_) == esperada
+    assert oficial.fecha_visible(ctx, oficial_, historial=True) == oficial_
+
+
+def test_certificado_intermedio_de_la_cfe():
+    texto = open(oficial.certificados(), encoding="utf-8", errors="replace").read()
+    assert texto.count("BEGIN CERTIFICATE") > 100 and oficial.INTERMEDIOS.read_text(encoding="utf-8").strip() in texto
+
+
+def test_no_se_mandan_datos_del_proyecto(reglas):
+    """A los sitios oficiales se va con un cliente genérico, sin la dirección del repositorio."""
+    vistos = []
+
+    class Espia(RedFalsa):
+        def get(self, url, **kw):
+            vistos.append(kw)
+            return super().get(url, **kw)
+
+        def post(self, url, data=None, **kw):
+            vistos.append(kw)
+            return super().post(url, data, **kw)
+
+    red = Espia(tabla_oficiales(), post=post_oficiales())
+    for fuente in (FuenteCNE(CFG_CNE), FuenteCFE(CFG_CFE), FuenteSEMARNAT(CFG_SEMARNAT)):
+        fuente.recolectar(ctx_dic(reglas, red))
+    assert vistos and all(k["headers"]["User-Agent"] == oficial.AGENTE and k["respaldo"] is False for k in vistos)
+    assert "github" not in oficial.AGENTE
+
+
+# --- SEMARNAT -------------------------------------------------------------------------
+
+def test_gaceta_ecologica():
+    g = leer_gaceta(fixture("semarnat_gaceta.pdf"))
+    assert (g["numero"], g["anio"], g["fecha"], g["avisos"]) == (62, 2026, date(2026, 12, 17), [])
+    p = {x["clave"]: x for x in g["proyectos"]}
+    assert len(p) == 13
+    palmar = p["03BS2026E0064"]
+    assert palmar["tipo"] == "ingreso" and palmar["lugar"] == "dgira" and palmar["entidad"] == "BAJA CALIFORNIA SUR"
+    assert palmar["proyecto"] == "CENTRAL FOTOVOLTAICA EL PALMAR" and palmar["promovente"].startswith("EL PALMAR ENERGIA RENOVABLE")
+    assert "FOTOVOLTAIC" in palmar["texto"] and "Ejército Nacional" not in palmar["texto"]
+    resuelto = p["14JA2024E0118"]
+    assert resuelto["tipo"] == "resolutivo" and resuelto["ingreso"] and resuelto["resolucion"] > resuelto["ingreso"]
+    assert p["03BS2026TD084"]["lugar"] == "oficina"
+    assert g["consultas"] == [{"pagina": 3, "clave": "14JA2026E0120", "proyecto": "CCC GUADALAJARA", "municipio": "ACATLÁN DE JUÁREZ",
+                               "entidad": "JALISCO", "promovente": "COMISIÓN FEDERAL DE ELECTRICIDAD", "desde": "2026-12-18",
+                               "hasta": "2027-02-03"}]
+
+
+def test_nombre_de_proyecto_sin_formulas():
+    assert nombre_proyecto("MANIFESTACIÓN DE IMPACTO AMBIENTAL MODALIDAD PARTICULAR DEL PROYECTO PARQUE SOLAR LAS LOMAS") == "Parque Solar Las Lomas"
+    assert nombre_proyecto("PARQUE EÓLICO EL GUAJILLO UBICADO EN EL MUNICIPIO DE REYNOSA") == "Parque Eólico El Guajillo"
+
+
+def test_de_la_gaceta_solo_lo_del_sector(reglas):
+    red = RedFalsa(tabla_oficiales())
+    ctx = ctx_dic(reglas, red)
+    items = por_id(FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx))
+    assert set(items) == {"semarnat:03BS2026E0063:ingreso:0062-26", "semarnat:03BS2026E0064:ingreso:0062-26", "semarnat:03BS2026E0065:ingreso:0062-26",
+                          "semarnat:14JA2024E0118:resolutivo:0062-26", "semarnat:14JA2026E0120:consulta:0062-26"}
+    palmar = items["semarnat:03BS2026E0064:ingreso:0062-26"]
+    assert palmar["titulo"] == "Ingresa a evaluación ambiental: Central Fotovoltaica El Palmar (Los Cabos, Baja California Sur)"
+    assert palmar["url"] == url_gaceta(62, 2026) + "#page=1" and palmar["fecha"] == "2026-12-17" and palmar["prioridad"] == "alta"
+    assert oficial.datos_de(palmar)["clave"] == "03BS2026E0064" and "electricidad" in palmar["categorias"]
+    resuelto = items["semarnat:14JA2024E0118:resolutivo:0062-26"]
+    assert "La gaceta no dice el sentido del resolutivo" in resuelto["resumen"]
+    consulta = items["semarnat:14JA2026E0120:consulta:0062-26"]
+    assert consulta["tipo_doc"] == "Consulta pública" and "del 18 dic 2026 al 3 feb 2027" in consulta["resumen"]
+
+
+def test_la_gaceta_siguiente_se_pide_por_su_numero(reglas):
+    red = RedFalsa(tabla_oficiales())
+    estado = {}
+    FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx_dic(reglas, red, estado))
+    pedidas = [int(re.search(r"gaceta_(\d+)", u).group(1)) for u in red.pedidas]
+    assert pedidas == [62, 63, 64, 65, 61, 60, 59]          # las siguientes, hasta tres sin publicar, y tres del historial
+    assert estado["oficiales"]["semarnat"]["leidas"] == {"2026": {"62": "2026-12-17"}}
+
+    # Una semana después sale la 64 (la 63 no se publicó todavía): se guarda con la fecha en que apareció.
+    red.tabla[url_gaceta(64, 2026)] = fixture("semarnat_gaceta.pdf")
+    ctx = ctx_dic(reglas, red, estado, hoy=date(2026, 12, 29))
+    ctx.fuentes_con_datos = {"semarnat_gaceta"}
+    items = FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx)
+    assert {i["fecha"] for i in items} == {"2026-12-29"} and all(":0064-26" in i["id"] for i in items)
+    assert estado["oficiales"]["semarnat"]["sin_publicar"]["2026"]["63"] == 1
+
+    # En enero se sigue pidiendo la última del año que terminó.
+    red.pedidas.clear()
+    FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx_dic(reglas, red, estado, hoy=date(2027, 1, 4)))
+    assert url_gaceta(65, 2026) in red.pedidas and url_gaceta(1, 2027) in red.pedidas
+
+
+def test_si_el_sinat_no_responde_es_un_error(reglas):
+    red = RedFalsa({url_gaceta(62, 2026): ErrorRed("ConnectionError: reset")})
+    with pytest.raises(ErrorRed):
+        FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx_dic(reglas, red))
+
+
+# --- CNE --------------------------------------------------------------------------------
+
+def test_orden_del_dia_de_la_cne():
+    o = leer_orden(paginas_pdf(fixture("cne_sesion_ordinaria.pdf")))
+    assert (o["sesion"], o["fecha"]) == ("23ª Sesión Ordinaria", date(2026, 12, 15))
+    assert [t["tema"] for t in o["temas"][:7]] == ["I", "II", "III", "IV.1", "IV.2", "V.1", "V.2"]
+    iv2 = o["temas"][4]
+    assert iv2["materia"] == "electricidad" and iv2["grupo"] == "Dos solicitudes de permiso de generación de energía eléctrica"
+    assert iv2["texto"].startswith("Una solicitud presentada por Comisión Federal de Electricidad, para su central C.C.C. Riviera Maya")
+
+
+def test_archivo_de_gob_mx():
+    fichas = leer_listado(fixture("cne_documentos.js").decode("utf-8"))
+    sesion = next(f for f in fichas if f["titulo"] == "Sesión del mes de Diciembre de 2026")
+    assert sesion["url"] == "https://www.gob.mx/cne/documentos/sesion-del-mes-de-diciembre-de-2026" and sesion["fecha"].year == 2026
+    pdfs = leer_pdfs(fixture("cne_sesion_del_mes.html").decode("utf-8"))
+    assert [p["nombre"][-27:-4] for p in pdfs] == ["03_de_diciembre_de_2026", "09_de_diciembre_de_2026", "15_de_diciembre_de_2026"]
+    texto = leer_articulo(fixture("cne_comunicado.html").decode("utf-8"))
+    assert texto.startswith("Los seis proyectos representan una capacidad neta de 649 MW")
+    listas = leer_listas(fixture("cne_datos_abiertos.html").decode("utf-8"))
+    assert max(x["mes"] for x in listas if x["clase"] == "generación de energía eléctrica") == "2026-09"
+
+
+def test_sesiones_de_la_cne(reglas):
+    red, estado = RedFalsa(tabla_oficiales()), {}
+    items = FuenteCNE(CFG_CNE).recolectar(ctx_dic(reglas, red, estado))
+    temas = [i for i in items if oficial.datos_de(i).get("sesion")]
+    assert {i["fecha"] for i in temas} == {"2026-11-05", "2026-12-15"}         # la primera carga conserva las fechas de las sesiones
+    titulos = {i["titulo"]: i for i in temas}
+    cfe = titulos["Permiso de generación: Comisión Federal de Electricidad, central C.C.C. Riviera Maya - Valladolid "
+                  "(generación para el Mercado Eléctrico Mayorista)"]
+    assert cfe["tipo_doc"] == "Permiso de generación" and cfe["prioridad"] == "alta" and cfe["url"].endswith("#page=1")
+    assert "no dice qué se resolvió" in cfe["resumen"] and "aprob" not in cfe["titulo"].lower()
+    migra = titulos["Migración de permiso: Arroyo Viento del Norte, S. de R.L. de C.V. (E/2107/GEN/2018)"]
+    assert oficial.datos_de(migra) == {"sesion": "23ª Sesión Ordinaria", "fecha_oficial": "2026-12-15", "tema": "V.1",
+                                       "empresa": "Arroyo Viento del Norte, S. de R.L. de C.V.", "permisos": ["E/2107/GEN/2018"]}
+    revoca = titulos["Revocación de permiso: Termo WTE, S.A. de C.V. (E/2003/GEN/2017)"]      # está en verificación, no en electricidad
+    assert revoca["prioridad"] == "alta"
+    assert any("(Segunda Convocatoria)" in t for t in titulos)
+    # De hidrocarburos y de lo administrativo, nada.
+    assert not any(re.search(r"petrol[íi]fero|gas natural|gas licuado|Acta de la", t) for t in titulos)
+    assert estado["oficiales"]["cne"]["ultima_sesion"] == "2026-12-15"
+
+
+def test_comunicados_y_listas_de_la_cne(reglas):
+    red, estado = RedFalsa(tabla_oficiales()), {}
+    items = FuenteCNE(CFG_CNE).recolectar(ctx_dic(reglas, red, estado))
+    sueltos = {i["titulo"][:40]: i for i in items if not oficial.datos_de(i).get("sesion")}
+    seis = sueltos["CNE aprueba seis permisos para proyectos"]
+    assert seis["tipo_doc"] == "Comunicado" and seis["fecha"] == "2026-11-06" and seis["prioridad"] == "alta" and "649 MW" in seis["resumen"]
+    acta = sueltos["La CNE publica el acta de las Sesiones d"]
+    assert acta["tipo_doc"] == "Acta" and acta["prioridad"] == "baja"
+    assert not any("petrolíferos" in t or "Gasoducto" in t for t in sueltos)
+    # La lista de permisos que ya estaba no se anuncia; la del mes siguiente, sí.
+    assert not any(i["id"].startswith("cne:lista") for i in items)
+    red.tabla[DATOS_ABIERTOS] = fixture("cne_datos_abiertos.html").replace(b"septiembre de 2026", b"octubre de 2026")
+    items = FuenteCNE(CFG_CNE).recolectar(ctx_dic(reglas, red, estado, hoy=date(2027, 1, 12)))
+    assert [i["titulo"] for i in items] == ["La CNE actualiza la lista de permisos otorgados de generación de energía eléctrica, a octubre de 2026"]
+
+
+def test_la_pagina_del_mes_se_vuelve_a_abrir(reglas):
+    """La CNE agrega el PDF de cada sesión a la página del mes sin cambiarle la fecha."""
+    red, estado = RedFalsa(tabla_oficiales()), {}
+    mes = "https://www.gob.mx/cne/documentos/sesion-del-mes-de-diciembre-de-2026"
+    entera = red.tabla[mes]
+    red.tabla[mes] = re.sub(rb"<li[^>]*tabindex=\"2\".*?</li>", b"", entera, flags=re.S)
+    antes = FuenteCNE(CFG_CNE).recolectar(ctx_dic(reglas, red, estado, hoy=date(2026, 12, 14)))
+    assert not any(oficial.datos_de(i).get("fecha_oficial") == "2026-12-15" for i in antes)
+    red.tabla[mes] = entera
+    nuevos = FuenteCNE(CFG_CNE).recolectar(ctx_dic(reglas, red, estado))
+    assert nuevos and {oficial.datos_de(i)["fecha_oficial"] for i in nuevos} == {"2026-12-15"}
+    assert {i["fecha"] for i in nuevos} == {"2026-12-23"}       # la sesión fue hace ocho días: entra en la síntesis que falta leer
+    assert FuenteCNE(CFG_CNE).recolectar(ctx_dic(reglas, red, estado)) == []
+
+
+def test_una_pagina_caida_no_tumba_a_la_cne(reglas):
+    red, estado = RedFalsa(tabla_oficiales()), {}
+    ordinaria = next(u for u in red.tabla if "Sesi_n_Ordinaria" in u)
+    pdf = red.tabla.pop(ordinaria)
+    fuente = FuenteCNE(CFG_CNE)
+    items = fuente.recolectar(ctx_dic(reglas, red, estado))
+    assert items and len(fuente.avisos) == 1 and "No abrió" in fuente.avisos[0]
+    red.tabla[ordinaria] = pdf
+    items = FuenteCNE(CFG_CNE).recolectar(ctx_dic(reglas, red, estado))
+    assert {i["fecha"] for i in items} == {"2026-12-15"}        # seguía siendo parte del historial
+    assert estado["oficiales"]["cne"]["historial_completo"] and not estado["oficiales"]["cne"]["fallas"]
+
+
+# --- CFE --------------------------------------------------------------------------------
+
+def test_lista_y_ficha_del_scoee():
+    p = {x["numero"]: x for x in leer_lista(json.loads(fixture("cfe_lista.json")))}
+    assert len(p) == 5 and p["COEE-0040-2026"]["publicado"] == "2026-12-16T00:47" and p["COEE-0031-2026"]["estado"] == "Concluido"
+    assert p["COEE-0024-2026"]["adjudicado"] == "Sonsuz Desarrollos, S.A. de C.V. (consorcio de 3)"
+    assert adjudicatario("ASE950101AB1 - ASELEC ELECTRICIDAD SA DE CV,") == "Aselec Electricidad, S.A. de C.V." and adjudicatario(None) == ""
+    assert nombre_procedimiento(p["COEE-0031-2026"]) == "proceso competitivo, Baja California"
+    f = leer_ficha(fixture("cfe_ficha_0025.html").decode("utf-8"))
+    assert f["numero"] == "COEE-0025-2026" and f["estado"] == "Vigente"
+    assert f["fechas"]["Apertura de ofertas técnicas"] == "2026-12-21T10:00" and f["fechas"]["Conclusión del procedimiento"] == "2027-01-26"
+    acta = next(d for d in f["documentos"] if d["nombre"] == "Acta de Apertura de Propuestas Técnicas")
+    assert acta["fecha"] == "2026-12-21" and acta["id"]
+
+
+def test_lista_de_documentos_sin_partes_repetidas():
+    d = [{"nombre": n} for n in ("Anexo 2.part01.rar", "Anexo 2.part02.rar", "ACTA DE FALLO.pdf", "Acta de fallo.pdf")]
+    assert lista_documentos(d) == "Anexo 2 (2 partes) y Acta de fallo"
+    assert lista_documentos([{"nombre": f"Documento {x}"} for x in "abcdefg"]).endswith("Documento e y 2 más")
+
+
+def test_procedimientos_de_la_cfe(reglas):
+    red, estado = RedFalsa(tabla_oficiales(), post=post_oficiales()), {}
+    fuente = FuenteCFE(CFG_CFE)
+    items = por_id(fuente.recolectar(ctx_dic(reglas, red, estado)))
+    assert fuente.detalles["procedimientos"] == 5 and not fuente.avisos
+    nuevo = items["cfe:COEE-0040-2026:2026-12-16"]
+    assert nuevo["titulo"] == "Nuevo procedimiento COEE-0040-2026: Central de Generación CCC “Salamanca II”" and nuevo["prioridad"] == "alta"
+    assert "apertura de ofertas técnicas, 25 ene 2027 a las 10:00" in nuevo["resumen"]
+    fallo = items["cfe:COEE-0031-2026:2026-12-22"]
+    assert fallo["titulo"] == "Fallo de COEE-0031-2026: proceso competitivo, Baja California" and fallo["tipo_doc"] == "Fallo"
+    assert items["cfe:COEE-0025-2026:2026-11-05"]["tipo_doc"] == "Visita al sitio" and "transmision" in items["cfe:COEE-0025-2026:2026-11-05"]["categorias"]
+    # Sin cambios no hay publicaciones, y los cerrados se miran una vez al día.
+    red.pedidas.clear()
+    assert FuenteCFE(CFG_CFE).recolectar(ctx_dic(reglas, red, estado)) == []
+    assert red.pedidas.count(f"POST {URL_SCOEE}Procedure/Details") == 2
+
+
+def test_lo_que_cambia_en_un_procedimiento(reglas):
+    lista = json.loads(fixture("cfe_lista.json"))
+    red, estado = RedFalsa(tabla_oficiales(), post=post_oficiales(lista)), {}
+    FuenteCFE(CFG_CFE).recolectar(ctx_dic(reglas, red, estado))
+    # Se mueve la apertura y sube un acta de aclaraciones; más tarde, el mismo día, otra.
+    base = fixture("cfe_ficha_0040.html").decode("utf-8")
+    fila = ('<div class="panel"><div class="panel-heading"><b>Anexos</b></div><table><thead><tr><th>Archivo</th><th>Descripción</th><th>Fecha</th><th></th></tr></thead>'
+            "<tbody>{}</tbody></table></div>")
+    acta = "<tr><td>{0}.pdf</td><td>{0}</td><td>28/12/2026</td><td><a onclick=\"descargarAnexoConToken('{1}')\"></a></td></tr>"
+    movida = base.replace("25/01/2027 10:00", "29/01/2027 10:00")
+    assert movida != base
+    ficha1 = movida.replace("</body>", fila.format(acta.format("Acta de aclaraciones", "a-1")) + "</body>")
+    red.tabla_post.update(post_oficiales(lista, {"COEE-0040-2026": ficha1}))
+    lunes = date(2026, 12, 28)
+    uno = FuenteCFE(CFG_CFE).recolectar(ctx_dic(reglas, red, estado, hoy=lunes, hora=13))
+    assert [(i["id"], i["tipo_doc"]) for i in uno] == [("cfe:COEE-0040-2026:2026-12-28", "Cambio de fechas")]
+    assert uno[0]["titulo"].startswith("Cambian las fechas de COEE-0040-2026") and uno[0]["etiquetas"] == "COEE-0040-2026 · Aclaraciones"
+    assert "Apertura de ofertas técnicas: 29 ene 2027 a las 10:00 (antes, 25 ene 2027 a las 10:00)" in uno[0]["resumen"]
+    ficha2 = movida.replace("</body>", fila.format(acta.format("Acta de aclaraciones", "a-1") + acta.format("Respuestas", "a-2")) + "</body>")
+    red.tabla_post.update(post_oficiales(lista, {"COEE-0040-2026": ficha2}))
+    dos = FuenteCFE(CFG_CFE).recolectar(ctx_dic(reglas, red, estado, hoy=lunes, hora=21))
+    assert dos[0]["id"] == uno[0]["id"] and dos[0]["tipo_doc"] == "Cambio de fechas"        # se suma a la misma publicación
+    assert "Documentos: Acta de aclaraciones y Respuestas" in dos[0]["resumen"] and "(antes, 25 ene 2027" in dos[0]["resumen"]
+
+    # Cambia de estado: se avisa aunque la ficha no traiga nada más.
+    otra = [{**f, "EstadoProcedimiento": "Cancelado"} if f["Numero"].strip() == "COEE-0040-2026" else f for f in lista]
+    red.tabla_post.update(post_oficiales(otra, {"COEE-0040-2026": ficha2}))
+    tres = FuenteCFE(CFG_CFE).recolectar(ctx_dic(reglas, red, estado, hoy=date(2026, 12, 29)))
+    assert tres[0]["titulo"].startswith("COEE-0040-2026 pasa a cancelado") and "Pasó de vigente a cancelado" in tres[0]["resumen"]
+
+
+def test_si_el_scoee_se_cierra_a_media_carga(reglas):
+    """Lo que se alcanzó a leer se guarda; lo demás queda para la corrida siguiente, con sus fechas."""
+    fichas = post_oficiales()
+    detalle, cuenta = fichas[f"{URL_SCOEE}Procedure/Details"], []
+
+    def cierra(datos):
+        cuenta.append(1)
+        return ErrorRed("HTTP 403", 403) if len(cuenta) > 2 else detalle(datos)
+
+    red, estado = RedFalsa(tabla_oficiales(), post={**fichas, f"{URL_SCOEE}Procedure/Details": cierra}), {}
+    fuente = FuenteCFE(CFG_CFE)
+    assert fuente.recolectar(ctx_dic(reglas, red, estado)) and "No se abrió la ficha de 3" in fuente.avisos[0]
+    assert len(estado["oficiales"]["cfe"]["procedimientos"]) == 2 and estado["oficiales"]["cfe"]["cargando"]
+    red.tabla_post.update(fichas)
+    items = FuenteCFE(CFG_CFE).recolectar(ctx_dic(reglas, red, estado, hoy=date(2026, 12, 24)))
+    assert "cfe:COEE-0040-2026:2026-12-16" in por_id(items) and not estado["oficiales"]["cfe"]["cargando"]
+    red.tabla_post[f"{URL_SCOEE}Procedure/Details"] = lambda d: ErrorRed("HTTP 403", 403)
+    with pytest.raises(RuntimeError):
+        FuenteCFE(CFG_CFE).recolectar(ctx_dic(reglas, red, estado, hoy=date(2026, 12, 26)))
+
+
+# --- corrida completa ---------------------------------------------------------------------
+
+def test_corrida_con_las_cinco_fuentes_oficiales(tmp_path, config, red, reglas):
+    datos = tmp_path / "datos"
+    r = correr(datos, usar_navegador=False, hoy=DIC23, config=config, red=red)["registro"]
+    assert {f["id"] for f in r["fuentes"] if f["ok"]} >= {"dof", "cenace_sim", "cne", "cfe_scoee", "semarnat_gaceta"}
+    items = Almacen(datos).items()
+    cuenta = {t: sum(i["tipo"] == t for i in items.values()) for t in ("cne", "cfe", "semarnat")}
+    assert cuenta["semarnat"] == 5 and cuenta["cfe"] > 5 and cuenta["cne"] > 20
+    assert all(i["prioridad"] and i["categorias"] and i["sigla"] for i in items.values() if i["tipo"] in oficial.TIPOS)
+    assert set(json.loads((datos / "oficiales.json").read_text(encoding="utf-8"))) == {"cne", "cfe", "semarnat"}
+    otra = correr(datos, usar_navegador=False, hoy=DIC23, config=config, red=red)["registro"]
+    assert not [f for f in otra["fuentes"] if f["id"] in ("cne", "cfe_scoee", "semarnat_gaceta") and (f["agregados"] or f["actualizados"])]
+    # Reclasificar con las mismas reglas no cambia nada: la prioridad sale del tipo de documento.
+    assert reclasificar({k: v for k, v in items.items() if v["tipo"] in oficial.TIPOS}, reglas, "x") == 0

@@ -112,7 +112,7 @@ def lista_documentos(documentos: list[dict], maximo: int = 5) -> str:
     for d in documentos:
         entero = _EXTENSION.sub("", d["nombre"]).strip()
         n = _PARTE.sub("", entero).strip(" .-_") or entero
-        partes.setdefault(oracion(n) if n.isupper() else n, set()).add(entero)
+        partes.setdefault(oracion(n) if n.isupper() else n, set()).add(normalizar(entero))
     textos = [f"{n} ({len(k)} partes)" if len(k) > 1 else n for n, k in partes.items()]
     if len(textos) > maximo:
         return ", ".join(textos[:maximo]) + f" y {len(textos) - maximo} más"

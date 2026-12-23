@@ -323,13 +323,13 @@ class FuenteSEMARNAT(Fuente):
         return items
 
     def _historial(self, ctx: Contexto, leidas: dict, faltan: dict) -> list[dict]:
-        """Completa el año en curso desde la primera gaceta, unas cuantas por corrida."""
+        """Completa el año en curso hacia atrás, unas cuantas gacetas por corrida."""
         anio = str(ctx.hoy.year)
         hechas, huecos = leidas.get(anio, {}), faltan.setdefault(anio, {})
         ultimo = max((int(x) for x in hechas), default=0)
         pendientes = [n for n in range(1, ultimo) if str(n) not in hechas and huecos.get(str(n), 0) < 10]
         items = []
-        for n in pendientes[:self.historial]:
+        for n in pendientes[::-1][:self.historial]:
             g = self._leer(ctx, n, int(anio))
             if g is None:
                 huecos[str(n)] = huecos.get(str(n), 0) + 1
