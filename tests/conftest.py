@@ -62,7 +62,7 @@ class RedFalsa:
         if callable(r):
             r = r(dict(data or {}))
         if r is None:
-            raise ErrorRed(f"HTTP 404 en {url}")
+            raise ErrorRed(f"HTTP 404 en {url}", 404)
         if isinstance(r, Exception):
             raise r
         if isinstance(r, str):
@@ -76,7 +76,7 @@ class RedFalsa:
         if callable(r):
             r = r(url)
         if r is None:
-            raise ErrorRed(f"HTTP 404 en {url}")
+            raise ErrorRed(f"HTTP 404 en {url}", 404)
         if isinstance(r, Exception):
             raise r
         if isinstance(r, str):

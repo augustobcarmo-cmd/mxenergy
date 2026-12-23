@@ -125,7 +125,7 @@ class Oficial:
         datos = datos or {}
         self.datos = datos
         self.filtro = {campo: [compilar(t) for t in lista or []] for campo, lista in (datos.get("filtro") or {}).items()}
-        self.tipos, self.contextos = ([Tramite(t["nombre"], t.get("prioridad", "media"), [compilar(x) for x in t.get("terminos") or []])
+        self.tipos, self.contextos = ([Tramite(t["nombre"], t.get("prioridad", ""), [compilar(x) for x in t.get("terminos") or []])
                                        for t in datos.get(lista) or []] for lista in ("tipos", "contextos"))
 
     def categorias(self, texto: str, halladas: list[str]) -> list[str]:
@@ -157,6 +157,7 @@ class Oficial:
         return next((t.nombre for t in self.contextos if any(x.busca(n) for x in t.terminos)), None)
 
     def prioridad(self, tipo: str, lugar: str | None = None) -> str:
+        """La del tipo de documento; vacía si el YAML no la fija (la deciden entonces los términos)."""
         por_lugar = self.datos.get("prioridad_por_lugar") or {}
         if lugar in por_lugar:
             return por_lugar[lugar]

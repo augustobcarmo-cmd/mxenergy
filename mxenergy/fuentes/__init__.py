@@ -60,12 +60,15 @@ def construir(cfg_fuentes: dict, solo: list[str] | None = None) -> list[Fuente]:
     tipo «vigilancia».
     """
     from mxenergy.fuentes.cenace import FuenteCENACE
+    from mxenergy.fuentes.cfe import FuenteCFE
+    from mxenergy.fuentes.cne import FuenteCNE
     from mxenergy.fuentes.cotizaciones import FuenteCotizacion
     from mxenergy.fuentes.dof import FuenteDOF
     from mxenergy.fuentes.energia_estrategica import FuenteEE
     from mxenergy.fuentes.google_noticias import FuenteGoogleTema
     from mxenergy.fuentes.mbn import FuenteMBN
     from mxenergy.fuentes.rss import FuenteRSS
+    from mxenergy.fuentes.semarnat import FuenteSEMARNAT
 
     log = logging.getLogger("mxenergy")
     tipos = {"energia_estrategica": FuenteEE, "rss": FuenteRSS, "mbn": FuenteMBN,
@@ -74,9 +77,10 @@ def construir(cfg_fuentes: dict, solo: list[str] | None = None) -> list[Fuente]:
     dof_cfg = cfg_fuentes.get("dof") or {}
     if dof_cfg.get("activa", True):
         fuentes.append(FuenteDOF(dof_cfg))
-    cenace_cfg = cfg_fuentes.get("cenace") or {}
-    if cenace_cfg and cenace_cfg.get("activa", True):
-        fuentes.append(FuenteCENACE(cenace_cfg))
+    for seccion, clase in (("cenace", FuenteCENACE), ("cne", FuenteCNE), ("cfe", FuenteCFE), ("semarnat", FuenteSEMARNAT)):
+        propia = cfg_fuentes.get(seccion) or {}
+        if propia and propia.get("activa", True):
+            fuentes.append(clase(propia))
     for f in (cfg_fuentes.get("noticias") or {}).get("fuentes") or []:
         if not f.get("activa", True):
             continue

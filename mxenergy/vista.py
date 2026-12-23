@@ -87,7 +87,7 @@ def cargar(carpeta: str | Path | None = None) -> Datos:
             items[c] = None
     texto = ["titulo", "fuente", "fuente_id", "fecha", "hora", "resumen", "dependencia", "sigla",
              "edicion", "tipo_doc", "region", "etiquetas", "categorias", "prioridad", "motivos", "url",
-             "empresas", "vigilancia", "alerta", "alerta_motivo"]
+             "empresas", "vigilancia", "alerta", "alerta_motivo", "datos"]
     for c in texto:
         items[c] = items[c].fillna("").astype(str)
     items["puntaje"] = pd.to_numeric(items["puntaje"], errors="coerce").fillna(0).astype(int)

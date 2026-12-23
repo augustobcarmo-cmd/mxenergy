@@ -21,7 +21,7 @@ import hashlib
 import io
 import re
 import time
-from datetime import date, datetime
+from datetime import date
 from html import unescape
 from urllib.parse import urljoin
 
@@ -29,7 +29,7 @@ from mxenergy import modelo, tiempo
 from mxenergy.fuentes import Contexto, Fuente
 from mxenergy.fuentes import oficial
 from mxenergy.red import ErrorRed
-from mxenergy.texto import empresa, html_a_texto, normalizar, recortar, sin_acentos
+from mxenergy.texto import empresa, html_a_texto, normalizar, oracion, recortar, sin_acentos
 
 SITIO = "https://www.gob.mx"
 DATOS_ABIERTOS = "https://www.datos.gob.mx/dataset/electricidad"
@@ -242,8 +242,9 @@ class FuenteCNE(Fuente):
     def recolectar(self, ctx: Contexto) -> list[dict]:
         self.reglas = ctx.reglas.oficial("cne")
         estado = oficial.leer_estado(ctx, "cne")
-        self.primera = not estado.get("documentos")
+        self.primera = not estado.get("historial_completo")      # lo que ya estaba publicado conserva sus fechas
         self.vistos: dict = estado.setdefault("documentos", {})   # url → fecha en que se leyó
+        self.fallas: dict = estado.setdefault("fallas", {})       # url → veces que no abrió
         self.cuenta = {"sesiones": 0, "temas": 0, "omitidas": 0}
         items = self._documentos(ctx)
         for paso in (self._comunicados, self._listas):            # lo principal son las sesiones: lo demás no las tumba
@@ -251,11 +252,26 @@ class FuenteCNE(Fuente):
                 items += paso(ctx, estado)
             except (ErrorRed, ValueError) as e:
                 self.avisos.append(f"{paso.__name__.strip('_')}: {e}")
+        estado["historial_completo"] = not self.primera or not self.fallas
+        sesiones = [d["fecha_oficial"] for i in items if (d := oficial.datos_de(i)).get("sesion")]
+        estado["ultima_sesion"] = max([*sesiones, estado.get("ultima_sesion") or ""]) or None
         oficial.guardar_estado(ctx, "cne", estado)
-        self.detalles = {**self.cuenta, "ultima_sesion": estado.get("ultima_sesion"), "guardadas": len(items)}
-        estado["ultima_sesion"] = self.detalles["ultima_sesion"] = max(filter(None, [estado.get("ultima_sesion"), *(
-            oficial.datos_de(i).get("fecha_oficial") for i in items if oficial.datos_de(i).get("sesion"))]), default=None)
+        self.detalles = {**self.cuenta, "guardadas": len(items), "ultima_sesion": estado["ultima_sesion"]}
         return items
+
+    def _abrir(self, ctx: Contexto, url: str, leer):
+        """`leer()`, o None si la página no abrió: se vuelve a intentar en las corridas siguientes, hasta diez veces."""
+        try:
+            resultado = leer()
+        except ErrorRed as e:
+            self.fallas[url] = self.fallas.get(url, 0) + 1
+            self.avisos.append(f"No abrió {url}: {e}"[:300])
+            if self.fallas[url] >= 10:
+                self.vistos[url] = ctx.hoy.isoformat()
+                self.fallas.pop(url)
+            return None
+        self.fallas.pop(url, None)
+        return resultado
 
     def _fichas(self, ctx: Contexto, archivo: str) -> list[dict]:
         fichas: list[dict] = []
@@ -275,16 +291,16 @@ class FuenteCNE(Fuente):
                 mes = _mes(m.group(1))
                 antiguedad = (ctx.hoy.year - int(m.group(2))) * 12 + ctx.hoy.month - (mes or 0)
                 if mes and (self.primera or antiguedad <= 2):
-                    items += self._sesiones(ctx, f["url"])
+                    items += self._abrir(ctx, f["url"], lambda f=f: self._sesiones(ctx, f["url"])) or []
             elif f["url"] not in self.vistos:
-                items += self._publicacion(ctx, f, "documento")
+                items += self._abrir(ctx, f["url"], lambda f=f: self._publicacion(ctx, f, "documento")) or []
         return items
 
     def _comunicados(self, ctx: Contexto, estado: dict) -> list[dict]:
         items = []
         for f in self._fichas(ctx, self.prensa):
             if f["url"] not in self.vistos:
-                items += self._publicacion(ctx, f, "comunicado")
+                items += self._abrir(ctx, f["url"], lambda f=f: self._publicacion(ctx, f, "comunicado")) or []
         return items
 
     def _publicacion(self, ctx: Contexto, f: dict, clase: str) -> list[dict]:
@@ -297,7 +313,8 @@ class FuenteCNE(Fuente):
         if not self.reglas.motivo(publicacion=f"{f['titulo']} {bajada}"):
             self.cuenta["omitidas"] += 1
             return []
-        titulo = re.sub(r"\s+", " ", f["titulo"]).strip()
+        titulo = " ".join(f["titulo"].split())
+        titulo = oracion(titulo) if titulo.isupper() else titulo
         tipo_doc = "Comunicado" if clase == "comunicado" else self.reglas.tipo(titulo) or "Documento"
         if tipo_doc == "Acta":
             titulo = "La CNE publica el " + titulo[:1].lower() + titulo[1:]
@@ -318,7 +335,9 @@ class FuenteCNE(Fuente):
             if pdf["url"] in self.vistos:
                 continue
             self._pausa()
-            contenido = oficial.pedir(ctx, pdf["url"]).content
+            contenido = self._abrir(ctx, pdf["url"], lambda u=pdf["url"]: oficial.pedir(ctx, u).content)
+            if contenido is None:
+                continue
             orden = leer_orden(paginas_pdf(contenido)) if contenido.startswith(b"%PDF") else {"fecha": None, "temas": []}
             self.vistos[pdf["url"]] = ctx.hoy.isoformat()
             if orden["fecha"] is None or not orden["temas"]:

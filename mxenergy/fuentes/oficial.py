@@ -108,7 +108,7 @@ def clasificar(item: dict, reglas: Reglas) -> Clasificacion:
     c = reglas.clasificar(item.get("titulo") or "", texto, es_noticia=True)
     c.categorias = reglas.oficial(item["tipo"]).categorias(f"{item.get('titulo') or ''} {texto}", c.categorias)
     prioridad = reglas.prioridad_oficial(item["tipo"], item.get("tipo_doc") or "", datos_de(item).get("lugar"))
-    if prioridad:
-        c.prioridad = prioridad
-        c.puntaje = reglas.umbrales[prioridad]
+    if prioridad or not c.prioridad:
+        c.prioridad = prioridad or "baja"
+        c.puntaje = reglas.umbrales[c.prioridad]
     return c

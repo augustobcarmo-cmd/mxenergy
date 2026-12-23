@@ -34,7 +34,7 @@ DEPENDENCIA = "Comisión Federal de Electricidad"
 _FORMULARIO = {"Numero": "COEE-", "TipoProcedimientoClave": "", "TipoContratacionClave": "", "Descripcion": "", "FechaPublicacion": "",
                "FechaPublicacionIni": "", "FechaPublicacionFin": "", "IdEntidadFederativa": "0", "EstadoProcedimientoContratacionClave": "0",
                "TestigoSocial": "0", "idCaracterProcedimiento": "0", "Modalidad": "0"}
-_TOKEN = re.compile(r'name="__RequestVerificationToken"[^>]*value="([^"]+)"')
+_TOKEN = re.compile(r'id="__AjaxAntiForgeryForm".*?name="__RequestVerificationToken"[^>]*value="([^"]+)"', re.S)
 _MILISEGUNDOS = re.compile(r"/Date\((-?\d+)\)/")
 _FECHA_HORA = re.compile(r"^(\d{2})/(\d{2})/(\d{4})(?: (\d{2}):(\d{2}))?")
 _PARTE = re.compile(r"[ ._-]*(?:part|parte|vol)\.?\s*\d+$", re.I)
@@ -310,6 +310,6 @@ class FuenteCFE(Fuente):
         item = oficial.nuevo(
             "cfe", f"{numero}:{fecha}", titulo=titulo, url=self.portal, fecha=date.fromisoformat(fecha), resumen=recortar(oficial.frase(*partes), 1200),
             dependencia=DEPENDENCIA, sigla="CFE", fuente_id=self.id, fuente=self.nombre, tipo_doc=principal, etiquetas=" · ".join([numero, *que[1:]]),
-            datos={"procedimiento": numero, "proyecto": nombre, "cambios": que, "estado": p["estado"], "adjudicado": p["adjudicado"],
+            datos={"procedimiento": numero, "id_portal": p["id"], "proyecto": nombre, "cambios": que, "estado": p["estado"], "adjudicado": p["adjudicado"],
                    "fechas": p.get("fechas"), "documentos": [{"nombre": d["nombre"], "id": d["id"]} for d in c["documentos"][:12]]})
         return modelo.aplicar(item, oficial.clasificar(item, ctx.reglas))

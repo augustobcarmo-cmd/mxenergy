@@ -284,7 +284,7 @@ class FuenteSEMARNAT(Fuente):
         faltan = estado.setdefault("sin_publicar", {})       # huecos en la numeración: año → número → intentos
         self.conocidas = {i.split(":")[1] for i in ctx.existentes if i.startswith("semarnat:")}
         items: list[dict] = []
-        self._bajadas = 0
+        self._bajadas = self.por_leer = 0
         try:
             # En enero todavía puede salir la última gaceta del año anterior.
             for anio in ([ctx.hoy.year - 1] if ctx.hoy.month == 1 else []) + [ctx.hoy.year]:
@@ -299,7 +299,7 @@ class FuenteSEMARNAT(Fuente):
         self.detalles = {"gacetas_leidas": self._bajadas, "guardadas": len(items),
                          "ultima": f"DGIRA/{int(ultima[1]):04d}/{ultima[2][-2:]}" if ultima else None,
                          "ultima_fecha": ultima[0] if ultima else None,
-                         "del_anio": len(leidas.get(str(ctx.hoy.year), {}))}
+                         "del_anio": len(leidas.get(str(ctx.hoy.year), {})), "por_leer": self.por_leer}
         return items
 
     def _nuevas(self, ctx: Contexto, anio: int, leidas: dict, faltan: dict) -> list[dict]:
@@ -338,7 +338,7 @@ class FuenteSEMARNAT(Fuente):
             hechas[str(n)] = g["fecha"].isoformat() if g["fecha"] else ""
             reciente = g["fecha"] is not None and (ctx.hoy - g["fecha"]).days <= 10
             items += self._items(ctx, g, historial=not reciente)
-        self.detalles_pendientes = max(0, len(pendientes) - self.historial)
+        self.por_leer = max(0, len(pendientes) - self.historial)
         return items
 
     def _leer(self, ctx: Contexto, numero: int, anio: int) -> dict | None:

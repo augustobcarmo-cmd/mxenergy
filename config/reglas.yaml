@@ -642,7 +642,7 @@ oficiales:
       - {nombre: Acta, prioridad: baja, terminos: [acta de las sesiones, acta de la sesión]}
       - {nombre: Lista de permisos, prioridad: media, terminos: [lista de permisos otorgados]}
       - {nombre: Regulación, prioridad: alta, terminos: [disposiciones administrativas, disposiciones, lineamientos, convocatoria, acuerdo de la comisión, acuerdo por el que, metodología, criterios, manual]}
-      - {nombre: Comunicado, prioridad: alta, terminos: [comunicado]}
+      - {nombre: Comunicado, terminos: [comunicado]}       # sin prioridad fija: según sus términos, como una noticia
     # El proceso al que pertenece una solicitud, cuando el orden del día lo dice.
     contextos:
       - {nombre: Primera Convocatoria, terminos: [primera convocatoria]}

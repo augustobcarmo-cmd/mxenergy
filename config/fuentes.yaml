@@ -24,6 +24,35 @@ cenace:
   ventana_dias: 60              # cada corrida revisa los últimos dos meses
   ventana_inicial_dias: 3650    # la primera corrida guarda todo el buzón
 
+cne:
+  # Comisión Nacional de Energía, en gob.mx/cne: el orden del día de cada sesión de su
+  # Comité Técnico (qué permisos se piden, migran, modifican o terminan), comunicados y
+  # documentos, y el aviso de cada lista nueva de permisos otorgados (datos.gob.mx). El
+  # registro de cne.gob.mx/Permisos pide una verificación antirrobots: no se usa.
+  activa: true
+  id: cne
+  nombre: CNE
+  desde: 2026-01-01              # la primera corrida trae lo publicado desde aquí
+  paginas_iniciales: 4           # páginas de cada archivo en la primera corrida; después, solo la primera
+
+cfe:
+  # Portal de contratación de esquema especial de la CFE (SCOEE): esquemas mixtos,
+  # centrales propias y obras de transmisión. Su cortafuegos a veces responde 403.
+  activa: true
+  id: cfe_scoee
+  nombre: CFE · SCOEE
+  url: https://scoee.cfe.mx/Portal/
+  dias_tras_cierre: 45           # un procedimiento cerrado se sigue mirando estos días (contratos, actas tardías)
+
+semarnat:
+  # Gaceta Ecológica de la DGIRA (SINAT): proyectos que ingresan a evaluación de impacto
+  # ambiental, los que se resuelven y las consultas públicas. Sale los jueves.
+  activa: true
+  id: semarnat_gaceta
+  nombre: SEMARNAT · Gaceta Ecológica
+  inicio: {anio: 2026, numero: 62}   # una gaceta que ya existe: de ahí se avanza y se completa el año hacia atrás
+  historial_por_corrida: 12
+
 noticias:
   ventana_dias: 4                # cada corrida guarda lo publicado en los últimos N días
 
@@ -203,3 +232,6 @@ alertas:
   gnoticias_canadian_solar: 3
   csiq_comunicados: 3
   cenace_sim: 3
+  cne: 3
+  semarnat_gaceta: 3
+  cfe_scoee: 10             # unos dos días: su cortafuegos rechaza de vez en cuando
