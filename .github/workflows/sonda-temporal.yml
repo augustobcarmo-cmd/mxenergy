@@ -1,0 +1,23 @@
+name: Sonda temporal de fuentes oficiales
+
+on:
+  push:
+    branches: [claude/fuentes-oficiales]
+    paths:
+      - "scripts/sonda_temporal.py"
+      - ".github/workflows/sonda-temporal.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q requests certifi
+      - run: python scripts/sonda_temporal.py
