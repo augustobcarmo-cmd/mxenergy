@@ -55,7 +55,8 @@ def test_reglas_nuevas_reclasifican_el_historial(tmp_path, config, red):
     r = correr(datos, usar_navegador=False, hoy=HOY, config=config, red=red, reglas_ruta=ruta)
     assert r["registro"]["reclasificados"] > 0
     items = Almacen(datos).items()
-    assert not any(i["prioridad"] == "alta" for i in items.values())
+    # En la CNE, la CFE y la SEMARNAT la prioridad la fija el tipo de documento, no el puntaje.
+    assert not any(i["prioridad"] == "alta" for i in items.values() if i["tipo"] not in ("cne", "cfe", "semarnat"))
     # la fracción hallada en el texto sigue contando sin volver a bajarlo
     assert "industria" in items["dof:5804604"]["categorias"]
 
