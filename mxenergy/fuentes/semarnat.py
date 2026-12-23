@@ -54,6 +54,18 @@ def url_gaceta(numero: int, anio: int) -> str:
     return f"{BASE}/archivos{anio}/gaceta_{numero:04d}-{anio % 100:02d}.pdf"
 
 
+# El estudio y el resolutivo de cada trámite están en el mismo sitio, por su clave: carpeta del estado y año de ingreso.
+DOCUMENTOS = "https://sinat.semarnat.gob.mx:8443/dgiraDocs/documentos"
+CARPETAS = ("ags bc bcs camp coah col chis chih df dgo gto gro hgo jal mex mich mor nay nl oax pue qro qroo slp sin son tab tamp "
+            "tlax ver yuc zac").split()                                    # en el orden de ESTADOS
+REVISIONES = 13            # semanas que se busca un documento que todavía no está
+
+
+def url_documento(clave: str, clase: str) -> str:
+    """`clase`: «estudios» o «resolutivos»."""
+    return f"{DOCUMENTOS}/{CARPETAS[int(clave[:2]) - 1]}/{clase}/{clave[4:8]}/{clave}.pdf"
+
+
 # --- lectura del PDF ----------------------------------------------------------------
 
 def _renglones(pagina) -> list[list[dict]]:
@@ -356,6 +368,7 @@ class FuenteSEMARNAT(Fuente):
         self.prioridad = int(self.cfg.get("prioridad", 1))
         self.espera = float(self.cfg.get("espera", 1))
         self.historial = int(self.cfg.get("historial_por_corrida", 12))
+        self.tope_documentos = int(self.cfg.get("documentos_por_corrida", 25))
         self.inicio = self.cfg.get("inicio") or {}           # {anio, numero}: una gaceta que ya existe
         self.conocidas: set[str] = set()                     # claves de los trámites que ya se guardaron
         self._bajadas = self.por_leer = 0
@@ -375,13 +388,50 @@ class FuenteSEMARNAT(Fuente):
             if not self._bajadas:
                 raise
             self.avisos.append(f"Se interrumpió la lectura de la gaceta: {e}")
-        oficial.guardar_estado(ctx, "semarnat", {k: {a: v for a, v in estado[k].items() if v} for k in ("leidas", "sin_publicar")})
+        else:
+            self._documentos(ctx, estado, items)
+        oficial.guardar_estado(ctx, "semarnat", {k: {a: v for a, v in estado[k].items() if v} for k in ("leidas", "sin_publicar", "documentos", "revisados") if k in estado})
         ultima = max(((f, n, a) for a, x in leidas.items() for n, f in x.items() if f), default=None)
         self.detalles = {"gacetas_leidas": self._bajadas, "guardadas": len(items),
                          "ultima": f"DGIRA/{int(ultima[1]):04d}/{ultima[2][-2:]}" if ultima else None,
                          "ultima_fecha": ultima[0] if ultima else None,
-                         "del_anio": len(leidas.get(str(ctx.hoy.year), {})), "por_leer": self.por_leer}
+                         "del_anio": len(leidas.get(str(ctx.hoy.year), {})), "por_leer": self.por_leer,
+                         "con_documentos": len(estado.get("documentos", {}))}
         return items
+
+    def _documentos(self, ctx: Contexto, estado: dict, nuevos: list[dict]) -> None:
+        """Anota dónde está el estudio y el resolutivo de cada trámite, unos cuantos por corrida y los más recientes primero. Lo que
+        aún no se publica se busca cada semana durante tres meses; si el sitio lo niega, no se insiste."""
+        hay, revisados = estado.setdefault("documentos", {}), estado.setdefault("revisados", {})
+        tramites: dict[str, dict] = {}
+        for ident, item in [*ctx.existentes.items(), *((x["id"], x) for x in nuevos)]:
+            tipo, clave, clase = [*ident.split(":"), "", ""][:3]
+            if tipo == "semarnat" and _CLAVE.match(clave) and 1 <= int(clave[:2]) <= len(CARPETAS):
+                t = tramites.setdefault(clave, {"clases": {"estudios"}, "fecha": ""})
+                t["clases"] |= {"resolutivos"} if clase == "resolutivo" else set()
+                t["fecha"] = max(t["fecha"], (item or {}).get("fecha") or "")
+        pendientes = []
+        for clave, t in tramites.items():
+            r = revisados.get(clave, {})
+            faltan = sorted(t["clases"] - set(hay.get(clave, {})) - set(r.get("negados", [])))
+            hace_poco = r.get("visto") and (ctx.hoy - date.fromisoformat(r["visto"])).days < 7
+            if faltan and not hace_poco and r.get("veces", 0) < REVISIONES:
+                pendientes.append((clave, t["fecha"], faltan))
+        pendientes.sort(key=lambda p: p[1], reverse=True)                  # los más recientes…
+        pendientes.sort(key=lambda p: p[0] in revisados)                   # …y antes los que nunca se han buscado
+        try:
+            for clave, _, faltan in pendientes[:self.tope_documentos]:
+                r = revisados.setdefault(clave, {})
+                for clase in faltan:
+                    time.sleep(self.espera)
+                    esta = oficial.pdf_publicado(ctx, url_documento(clave, clase))
+                    if esta:
+                        hay.setdefault(clave, {})[clase] = url_documento(clave, clase)
+                    elif esta is None:
+                        r["negados"] = [*r.get("negados", []), clase]
+                r["visto"], r["veces"] = ctx.hoy.isoformat(), r.get("veces", 0) + 1
+        except ErrorRed as e:
+            ctx.log.info("SEMARNAT: se interrumpió la búsqueda de estudios y resolutivos: %s", e)
 
     def _nuevas(self, ctx: Contexto, anio: int, leidas: dict, faltan: dict) -> list[dict]:
         """Las que siguen a la última leída. Tres números seguidos sin publicar: se acabó."""

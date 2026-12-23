@@ -20,6 +20,7 @@ from pathlib import Path
 
 from mxenergy import modelo, tiempo
 from mxenergy.fuentes import Contexto
+from mxenergy.red import ErrorRed
 from mxenergy.reglas import RAIZ, Clasificacion, Reglas
 
 # Cliente genérico: a estos sitios no se les mandan datos del proyecto.
@@ -48,6 +49,18 @@ def pedir(ctx: Contexto, url: str, datos: dict | None = None, cabeceras: dict | 
     if datos is None:
         return ctx.red.get(url, **opciones)
     return ctx.red.post(url, data=datos, **opciones)
+
+
+def pdf_publicado(ctx: Contexto, url: str) -> bool | None:
+    """Si el PDF está en el sitio, sin bajarlo: se piden solo sus primeros bytes. None si el sitio lo niega (403)."""
+    opciones = {"headers": {"User-Agent": AGENTE, "Range": "bytes=0-7"}, "verify": certificados(), "respaldo": False, "stream": True}
+    try:
+        with ctx.red.get(url, **opciones) as r:
+            return next(r.iter_content(8), b"").startswith(b"%PDF")
+    except ErrorRed as e:
+        if e.codigo in (403, 404):
+            return None if e.codigo == 403 else False
+        raise
 
 
 def fecha_visible(ctx: Contexto, oficial: date, historial: bool = False) -> date:

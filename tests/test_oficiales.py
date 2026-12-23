@@ -2,7 +2,7 @@
 
 import json
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 from conftest import (CFG_CFE, CFG_CNE, CFG_SEMARNAT, URL_SCOEE, RedFalsa, contexto, fixture, post_oficiales, tabla_oficiales)
@@ -12,7 +12,7 @@ from mxenergy.almacen import Almacen
 from mxenergy.fuentes import oficial
 from mxenergy.fuentes.cfe import (FuenteCFE, adjudicatario, leer_ficha, leer_lista, lista_documentos, nombre_procedimiento)
 from mxenergy.fuentes.cne import DATOS_ABIERTOS, FuenteCNE, leer_articulo, leer_listado, leer_listas, leer_orden, leer_pdfs, paginas_pdf
-from mxenergy.fuentes.semarnat import FuenteSEMARNAT, leer_consulta, leer_gaceta, nombre_proyecto, url_gaceta
+from mxenergy.fuentes.semarnat import FuenteSEMARNAT, leer_consulta, leer_gaceta, nombre_proyecto, url_documento, url_gaceta
 from mxenergy.recolector import correr, reclasificar
 from mxenergy.red import ErrorRed
 from mxenergy.texto import capitalizar, empresa, oracion
@@ -200,7 +200,7 @@ def test_la_gaceta_siguiente_se_pide_por_su_numero(reglas):
     red = RedFalsa(tabla_oficiales())
     estado = {}
     FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx_dic(reglas, red, estado))
-    pedidas = [int(re.search(r"gaceta_(\d+)", u).group(1)) for u in red.pedidas]
+    pedidas = [int(m.group(1)) for u in red.pedidas if (m := re.search(r"gaceta_(\d+)", u))]
     assert pedidas == [62, 63, 64, 65, 61, 60, 59]          # las siguientes, hasta tres sin publicar, y tres del historial
     assert estado["oficiales"]["semarnat"]["leidas"] == {"2026": {"62": "2026-12-17"}}
 
@@ -216,6 +216,36 @@ def test_la_gaceta_siguiente_se_pide_por_su_numero(reglas):
     red.pedidas.clear()
     FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx_dic(reglas, red, estado, hoy=date(2027, 1, 4)))
     assert url_gaceta(65, 2026) in red.pedidas and url_gaceta(1, 2027) in red.pedidas
+
+
+def test_estudios_y_resolutivos_de_cada_tramite(reglas):
+    tabla = tabla_oficiales()
+    red, estado = RedFalsa(tabla), {}
+    items = FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx_dic(reglas, red, estado))
+    de = {i["id"].split(":")[2]: i["id"].split(":")[1] for i in items}             # una clave por clase de trámite
+    ingreso, resuelto = de["ingreso"], de["resolutivo"]
+    assert url_documento("23QR2021E0072", "resolutivos").endswith("/documentos/qroo/resolutivos/2021/23QR2021E0072.pdf")
+
+    # En la primera corrida no había nada publicado. A los tres días no se vuelve a buscar; a la semana, sí.
+    guardados, pedidos = {i["id"]: i for i in items}, lambda: [u for u in red.pedidas if "dgiraDocs" in u]
+    assert "documentos" not in {k for k, v in estado["oficiales"]["semarnat"].items() if v}
+    red.tabla |= {url_documento(ingreso, "estudios"): b"%PDF-1.6", url_documento(resuelto, "estudios"): b"%PDF-1.4",
+                  url_documento(resuelto, "resolutivos"): ErrorRed("HTTP 403", 403)}
+    for dias, busca in ((3, False), (7, True)):
+        red.pedidas.clear()
+        ctx = ctx_dic(reglas, red, estado, hoy=DIC23 + timedelta(days=dias))
+        ctx.existentes = guardados
+        FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx)
+        assert bool(pedidos()) is busca
+    hay = estado["oficiales"]["semarnat"]["documentos"]
+    assert hay == {ingreso: {"estudios": url_documento(ingreso, "estudios")}, resuelto: {"estudios": url_documento(resuelto, "estudios")}}
+
+    # Lo que ya está no se vuelve a pedir, y lo que el sitio negó tampoco.
+    red.pedidas.clear()
+    ctx = ctx_dic(reglas, red, estado, hoy=DIC23 + timedelta(days=20))
+    ctx.existentes = guardados
+    FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx)
+    assert pedidos() and not any(ingreso in u or resuelto in u for u in pedidos())
 
 
 def test_si_el_sinat_no_responde_es_un_error(reglas):

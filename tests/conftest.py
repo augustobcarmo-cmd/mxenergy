@@ -42,6 +42,15 @@ class Respuesta:
     def json(self):
         return json.loads(self.content)
 
+    def iter_content(self, n: int):
+        yield from (self.content[i:i + n] for i in range(0, len(self.content), n))
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return None
+
 
 class RedFalsa:
     """Responde según una tabla URL → bytes | Exception | callable(url).
