@@ -111,6 +111,59 @@ class Dependencia:
 
 
 @dataclass
+class Tramite:
+    nombre: str
+    prioridad: str
+    terminos: list[Termino]
+
+
+class Oficial:
+    """Lo que se guarda de una fuente oficial (bloque `oficiales` de reglas.yaml): términos
+    por campo, y el nombre y la prioridad de cada tipo de documento."""
+
+    def __init__(self, datos: dict | None = None):
+        datos = datos or {}
+        self.datos = datos
+        self.filtro = {campo: [compilar(t) for t in lista or []] for campo, lista in (datos.get("filtro") or {}).items()}
+        self.tipos, self.contextos = ([Tramite(t["nombre"], t.get("prioridad", "media"), [compilar(x) for x in t.get("terminos") or []])
+                                       for t in datos.get(lista) or []] for lista in ("tipos", "contextos"))
+
+    def categorias(self, texto: str, halladas: list[str]) -> list[str]:
+        """Las categorías halladas más las propias de la fuente; si no hay ninguna, la de siempre."""
+        n = [normalizar(texto)]
+        propias = [c for c, terminos in (self.datos.get("categorias") or {}).items() if any(compilar(t).busca(n) for t in terminos)]
+        todas = [*halladas, *(c for c in propias if c not in halladas)]
+        return todas or [c for c in [self.datos.get("categoria")] if c]
+
+    def motivo(self, **campos: str | None) -> str | None:
+        """Por qué interesa (campo y término), o None si ningún campo coincide."""
+        for campo, terminos in self.filtro.items():
+            texto = normalizar(campos.get(campo))
+            if not texto:
+                continue
+            for t in terminos:
+                if m := t.busca([texto]):
+                    return f"{campo}: «{t.etiqueta(m)}»"
+        return None
+
+    def tipo(self, texto: str | None) -> str | None:
+        """Nombre del primer tipo cuyos términos aparecen (en el orden del YAML)."""
+        n = [normalizar(texto)]
+        return next((t.nombre for t in self.tipos if any(x.busca(n) for x in t.terminos)), None)
+
+    def contexto(self, texto: str | None) -> str | None:
+        """El proceso al que pertenece («Segunda Convocatoria», «esquema mixto»), si el texto lo dice."""
+        n = [normalizar(texto)]
+        return next((t.nombre for t in self.contextos if any(x.busca(n) for x in t.terminos)), None)
+
+    def prioridad(self, tipo: str, lugar: str | None = None) -> str:
+        por_lugar = self.datos.get("prioridad_por_lugar") or {}
+        if lugar in por_lugar:
+            return por_lugar[lugar]
+        return next((t.prioridad for t in self.tipos if t.nombre == tipo), "media")
+
+
+@dataclass
 class Clasificacion:
     categorias: list[str] = field(default_factory=list)
     puntaje: int = 0
@@ -167,6 +220,7 @@ class Reglas:
         self.excluir = [compilar(t) for t in datos.get("excluir_titulo") or []]
         self.mexico = [compilar(t) for t in datos.get("mexico") or []]
         self.no_mexico = [normalizar(t) for t in datos.get("no_mexico") or []]
+        self.oficiales = {k: Oficial(v) for k, v in (datos.get("oficiales") or {}).items()}
 
     # --- carga -------------------------------------------------------------
 
@@ -209,6 +263,12 @@ class Reglas:
         for x in self.no_mexico:
             n = n.replace(x, " ")
         return any(t.busca([n]) for t in self.mexico)
+
+    def oficial(self, fuente: str) -> Oficial:
+        return self.oficiales.get(fuente) or Oficial()
+
+    def prioridad_oficial(self, fuente: str, tipo: str, lugar: str | None = None) -> str:
+        return self.oficial(fuente).prioridad(tipo, lugar)
 
     # --- clasificación -----------------------------------------------------
 

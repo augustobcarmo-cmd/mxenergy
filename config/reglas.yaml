@@ -516,3 +516,155 @@ mexico:
   - mexicali
 no_mexico:
   - nuevo méxico
+
+# --- Fuentes oficiales que no pasan por el DOF -------------------------------------
+#
+# Qué se guarda de cada una y con qué prioridad. `filtro` son términos por campo: basta
+# con que uno coincida. `tipos` da el nombre y la prioridad de cada documento: gana el
+# primero de la lista que coincida.
+oficiales:
+
+  semarnat:
+    # Gaceta Ecológica. En la clave de una MIA («03BS2026E0064») la letra que sigue al año
+    # es el sector: E = energía. Hay proyectos de energía con otra letra (las baterías de
+    # Quintana Roo llevan T, turismo): por eso también cuentan el nombre y el resumen.
+    sectores: [E]
+    categoria: electricidad      # si los términos de arriba no le dan ninguna
+    categorias:
+      almacenamiento: [saee, sae, storage]
+    filtro:
+      proyecto:
+        - fotovoltaic*
+        - fotovotaic*              # así aparece escrito en algunas gacetas
+        - parque solar
+        - planta solar
+        - central solar
+        - granja solar
+        - energía solar
+        - solar park
+        - paneles solares
+        - eólic*
+        - eoloeléctric*
+        - aerogenerador*
+        - saee
+        - sae
+        - bess
+        - storage
+        - almacenamiento de energía
+        - almacenamiento en baterías
+        - baterías
+        - central eléctrica
+        - central de generación
+        - generación de energía
+        - energía eléctrica
+        - generación eléctrica
+        - termoeléctric*
+        - ciclo combinado
+        - ccc
+        - cogeneración
+        - hidroeléctric*
+        - geotérmic*
+        - geotermoeléctric*
+        - hidrógeno
+        - subestación*
+        - subestacion*
+        - línea de transmisión
+        - líneas de transmisión
+        - línea de alta tensión
+        - línea eléctrica
+        - 're:\b\d{2,3} ?kv\b'
+        - 're:\b\d+(?:\.\d+)? ?(?:mw|mwp|mwac|mwh)\b'
+      promovente:
+        - comisión federal de electricidad
+        - cfe
+        - centro nacional de control de energía
+      # El resumen de la obra: solo lo que no puede ser otra cosa (un hotel también
+      # describe su subestación y sus calentadores solares).
+      texto:
+        - parque fotovoltaico
+        - central fotovoltaica
+        - planta fotovoltaica
+        - parque solar
+        - planta solar
+        - central solar
+        - parque eólico
+        - central eléctrica
+        - central de generación
+        - sistema de almacenamiento de energía
+        - almacenamiento de energía en baterías
+        - bess
+    # La DGIRA evalúa los proyectos grandes; las oficinas de los estados, los chicos.
+    prioridad_por_lugar: {dgira: alta, oficina: media}
+    tipos:
+      - {nombre: Consulta pública, prioridad: alta}
+
+  cne:
+    # Temas de las sesiones del Comité Técnico: todos los de electricidad, y de los de
+    # verificación (inspecciones, revocaciones, sanciones) los que tocan al sector eléctrico.
+    materias: [electricidad]
+    categoria: electricidad
+    filtro:
+      verificacion:
+        - energía eléctrica
+        - industria eléctrica
+        - sector eléctrico
+        - red nacional de transmisión
+        - centrales eléctricas
+        - 're:\be \d+ [a-z]+ (?:[a-z]+ )?\d{2,4}\b'          # número de permiso de electricidad: E/1769/GEN/2016
+      # Comunicados y documentos sueltos (convocatorias, resultados, avisos)
+      publicacion:
+        - eléctric*
+        - electricidad
+        - fotovoltaic*
+        - eólic*
+        - generación
+        - almacenamiento de energía
+        - baterías
+        - planeación vinculante
+        - interconexión
+        - energías limpias
+        - energías renovables
+        - autoconsumo interconectado
+        - sistemas tecnológicos      # la CNE suspende o reanuda sus trámites
+        - suspensión de plazos
+        - acta de las sesiones
+    tipos:
+      - {nombre: Revocación de permiso, prioridad: alta, terminos: [revocación]}
+      - {nombre: Recurso o amparo, prioridad: media, terminos: [recurso de revisión, recursos de revisión, reconsideración, ejecutoria, ejecutorias, amparo]}
+      - {nombre: Terminación anticipada, prioridad: media, terminos: [terminación anticipada]}
+      - {nombre: Unidad de inspección, prioridad: baja, terminos: [unidad de inspección, unidades de inspección, unidad de verificación, unidades de verificación, prestador de servicios]}
+      - {nombre: Migración de permiso, prioridad: alta, terminos: [migración, migrar]}
+      - {nombre: Centros de carga, prioridad: baja, terminos: [exclusión de los centros de carga, inclusión de los centros de carga]}
+      - {nombre: Suministro, prioridad: media, terminos: [suministro calificado, suministro de último recurso, permiso de suministro, permisos de suministro, suministrador]}
+      - {nombre: Modificación de permiso, prioridad: alta, terminos: [modificación, modificaciones, actualización, transferencia, cesión]}
+      - {nombre: Permiso de generación, prioridad: alta, terminos: [permiso de generación, permisos de generación, permiso para generar, permisos para generar, permiso para la generación, permisos para la generación, permiso de generar, autorización para importar]}
+      - {nombre: Tarifas, prioridad: media, terminos: [tarifas, tarifa]}
+      - {nombre: Acta, prioridad: baja, terminos: [acta de las sesiones, acta de la sesión]}
+      - {nombre: Lista de permisos, prioridad: media, terminos: [lista de permisos otorgados]}
+      - {nombre: Regulación, prioridad: alta, terminos: [disposiciones administrativas, disposiciones, lineamientos, convocatoria, acuerdo de la comisión, acuerdo por el que, metodología, criterios, manual]}
+      - {nombre: Comunicado, prioridad: alta, terminos: [comunicado]}
+    # El proceso al que pertenece una solicitud, cuando el orden del día lo dice.
+    contextos:
+      - {nombre: Primera Convocatoria, terminos: [primera convocatoria]}
+      - {nombre: Segunda Convocatoria, terminos: [segunda convocatoria]}
+      - {nombre: Tercera Convocatoria, terminos: [tercera convocatoria]}
+      - {nombre: esquema mixto, terminos: [inversión mixta, desarrollo mixto, esquema mixto, esquemas mixtos]}
+
+  cfe:
+    # Portal SCOEE. Todos los procedimientos interesan; `tipos` ordena lo que cambió en cada
+    # uno. Los términos se buscan en la sección del portal donde está el documento.
+    categoria: electricidad
+    categorias:
+      transmision: [transformación, entronque, soporte de tensión, capacitores, 're:\bbanco \d', 're:\b[pm]\d\d (?:oc|or|ne|nt|no|bc|bs|pe|ce) ?\d']
+    tipos:
+      - {nombre: Nuevo procedimiento, prioridad: alta}
+      - {nombre: Fallo, prioridad: alta, terminos: [fallo]}
+      - {nombre: Conclusión, prioridad: alta, terminos: [conclusión]}
+      - {nombre: Suspensión, prioridad: alta, terminos: [suspensión]}
+      - {nombre: Diferimiento, prioridad: alta, terminos: [diferimiento]}
+      - {nombre: Cambio de estado, prioridad: alta}
+      - {nombre: Apertura de propuestas, prioridad: alta, terminos: [apertura, verificación de capacidad, presentación de propuestas, presentación de ofertas, cotizaciones, subastas]}
+      - {nombre: Cambio de fechas, prioridad: alta}
+      - {nombre: Aclaraciones, prioridad: media, terminos: [aclaraciones, precisiones, 're:^anexos$']}
+      - {nombre: Visita al sitio, prioridad: baja, terminos: [visita, visitas]}
+      - {nombre: Documentos, prioridad: media, terminos: ['re:.']}
