@@ -9,12 +9,17 @@ sin `edicion`, el índice devuelve la vespertina y nunca la matutina).
 Cada corrida revisa los últimos días (ediciones tardías) y completa los días
 que falten desde `inicio_historial`; el texto de una nota se descarga una sola
 vez y se clasifica con las reglas.
+
+A veces el DOF vuelve a publicar un día con otros números de nota (pasó con el
+27 de noviembre y el 22 de diciembre de 2026): se quedan las notas que el índice
+trae ahora y se retiran las iguales con el número anterior.
 """
 
 from __future__ import annotations
 
 import re
 import warnings
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
@@ -239,7 +244,27 @@ class FuenteDOF(Fuente):
                       if d not in revision and (registro.get(d.isoformat()) or {}).get(
                           "estado") not in ("ok", "sin_edicion")]
         pendientes = sorted(pendientes, reverse=True)[: self.max_dias]
-        return sorted(revision | set(pendientes), reverse=True)
+        return sorted(revision | set(pendientes) | self.con_sobrantes(ctx, registro), reverse=True)
+
+    def con_sobrantes(self, ctx: Contexto, registro: dict) -> set[date]:
+        """Días ya leídos que tienen más notas guardadas que su índice."""
+        guardadas = Counter(it.get("fecha") for it in ctx.existentes.values() if it.get("tipo") == "dof")
+        return {date.fromisoformat(d) for d, r in registro.items()
+                if r.get("estado") == "ok" and guardadas[d] > r.get("notas", 0) + r.get("fuera_del_indice", 0)}
+
+    @staticmethod
+    def sustituidas(ctx: Contexto, dia: str, notas: list[dict], nuevas: list[dict]) -> tuple[list[str], int]:
+        """Las notas guardadas de ese día que el índice ya no trae: las que volvió a publicar
+        con otro número, y cuántas quedan fuera sin una igual (esas se conservan)."""
+        def igual(it: dict) -> tuple:
+            return tuple(it.get(k) or None for k in ("edicion", "titulo", "pagina", "dependencia"))
+
+        vigentes = {modelo.id_dof(n["cod"]) for n in notas}
+        guardadas = [it for it in ctx.existentes.values() if it.get("tipo") == "dof" and it.get("fecha") == dia]
+        en_indice = {igual(it) for it in [*guardadas, *nuevas] if it["id"] in vigentes}
+        fuera = [it for it in guardadas if it["id"] not in vigentes]
+        repetidas = [it["id"] for it in fuera if igual(it) in en_indice]
+        return repetidas, len(fuera) - len(repetidas)
 
     # --- consultas -----------------------------------------------------------
 
@@ -330,21 +355,28 @@ class FuenteDOF(Fuente):
             with ThreadPoolExecutor(max_workers=max(1, self.hilos)) as ex:
                 textos = dict(ex.map(bajar, por_bajar))
             textos_bajados += sum(1 for t in textos.values() if t)
-            for n in notas:
-                if n["cod"] in textos:
-                    items.append(self.construir(ctx, n, d, textos[n["cod"]]))
+            nuevas = [self.construir(ctx, n, d, textos[n["cod"]]) for n in notas if n["cod"] in textos]
+            items += nuevas
             ediciones = sorted({n["edicion"] for n in notas if n.get("edicion")})
             registro[clave] = {
                 "estado": "parcial" if parcial else ("ok" if notas else "sin_edicion"),
                 "notas": len(notas), "origen": origen, "ediciones": ediciones,
                 "revisado": ctx.ahora.isoformat(timespec="seconds"),
             }
+            if notas and origen == "sidof" and not parcial:
+                repetidas, fuera = self.sustituidas(ctx, clave, notas, nuevas)
+                self.retirar += repetidas
+                if fuera:
+                    registro[clave]["fuera_del_indice"] = fuera
+                if repetidas:
+                    ctx.log.info("DOF %s: %d notas publicadas de nuevo con otro número; se retiran las anteriores",
+                                 clave, len(repetidas))
             if notas:
                 ctx.log.info("DOF %s: %d notas (%s)%s; %d textos nuevos", clave, len(notas),
                              "/".join(ediciones) or "—", "" if origen == "sidof" else f" vía {origen}",
                              len(por_bajar))
         self.detalles = {"dias_consultados": consultados, "dias_con_error": fallidos,
-                         "textos_descargados": textos_bajados,
+                         "textos_descargados": textos_bajados, "sustituidas": len(self.retirar),
                          "dias_pendientes": sum(1 for d in dias(self.inicio, ctx.hoy)
                                                 if (registro.get(d.isoformat()) or {}).get("estado")
                                                 not in ("ok", "sin_edicion"))}

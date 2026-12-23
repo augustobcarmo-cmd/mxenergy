@@ -299,17 +299,17 @@ class FuenteCFE(Fuente):
             partes.append(f"Adjudicado a {c['adjudicado']}")
         for evento, (a, b) in (c.get("fechas") or {}).items():
             partes.append(f"{evento}: {cuando(b)}" + (f" (antes, {cuando(a)})" if a else ""))
-        if c["documentos"]:
-            partes.append(f"Documentos: {lista_documentos(c['documentos'])}")
         siguen = sorted((f, e) for e, f in (p.get("fechas") or {}).items() if f[:10] > fecha and e not in (c.get("fechas") or {}))
         if siguen and p["estado"] == _VIVO:
             partes.append("Lo que sigue: " + "; ".join(f"{e[:1].lower() + e[1:]}, {cuando(f)}" for f, e in siguen))
         if nombre.endswith("…"):
             partes.append(f"Nombre completo: {capitalizar(p['descripcion']) if p['descripcion'].isupper() else p['descripcion']}")
         partes += [p["tipo"], f"Estado en el portal: {p['estado'].lower()}"]
+        if c["documentos"]:
+            partes.append(f"Documentos: {lista_documentos(c['documentos'])}")
         item = oficial.nuevo(
             "cfe", f"{numero}:{fecha}", titulo=titulo, url=self.portal, fecha=date.fromisoformat(fecha), resumen=recortar(oficial.frase(*partes), 1200),
             dependencia=DEPENDENCIA, sigla="CFE", fuente_id=self.id, fuente=self.nombre, tipo_doc=principal, etiquetas=" · ".join([numero, *que[1:]]),
             datos={"procedimiento": numero, "id_portal": p["id"], "proyecto": nombre, "cambios": que, "estado": p["estado"], "adjudicado": p["adjudicado"],
-                   "fechas": p.get("fechas"), "documentos": [{"nombre": d["nombre"], "id": d["id"]} for d in c["documentos"][:12]]})
+                   "fechas": p.get("fechas"), "documentos": [{"nombre": d["nombre"], "id": d["id"]} for d in c["documentos"]]})
         return modelo.aplicar(item, oficial.clasificar(item, ctx.reglas))

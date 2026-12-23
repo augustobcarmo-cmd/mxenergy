@@ -208,7 +208,7 @@ def correr(datos: Path | str, solo: list[str] | None = None, usar_navegador: boo
                    fuentes_con_datos={it.get("fuente_id") for it in items.values()})
 
     salud = estado.setdefault("fuentes", {})
-    resultados, agregados_tot, actualizados_tot = [], 0, 0
+    resultados, agregados_tot, actualizados_tot, retirados_tot = [], 0, 0, 0
     for fuente in construir(cfg, solo):
         t = time.monotonic()
         error = None
@@ -227,6 +227,9 @@ def correr(datos: Path | str, solo: list[str] | None = None, usar_navegador: boo
             nuevos = [it for it in nuevos if it.get("vigilancia") or it.get("region") == "México"]
             fuente.detalles["descartadas"] = antes - len(nuevos)
         agregados, actualizados = fusionar(items, nuevos, marca)
+        for i in fuente.retirar:
+            items.pop(i, None)
+        retirados_tot += len(fuente.retirar)
         agregados_tot += agregados
         actualizados_tot += actualizados
         seg = round(time.monotonic() - t, 1)
@@ -301,7 +304,7 @@ def correr(datos: Path | str, solo: list[str] | None = None, usar_navegador: boo
         "evento": os.environ.get("GITHUB_EVENT_NAME", "local"),
         "run_id": os.environ.get("GITHUB_RUN_ID"),
         "version_reglas": reglas.version, "version_vigilancia": vig.version, "total": len(items),
-        "agregados": agregados_tot, "actualizados": actualizados_tot,
+        "agregados": agregados_tot, "actualizados": actualizados_tot, "retirados": retirados_tot,
         "reclasificados": reclasificados, "peticiones": red.peticiones,
         "fuentes": resultados, "alertas": alertas,
         "aviso": aviso["titulo"] if aviso else None,
@@ -319,4 +322,4 @@ def correr(datos: Path | str, solo: list[str] | None = None, usar_navegador: boo
              registro["segundos"], red.peticiones)
     alm.guardar_log(memoria.getvalue(), inicio)
     return {"registro": registro, "alertas": alertas, "aviso": aviso,
-            "cambios": bool(agregados_tot or actualizados_tot or reclasificados)}
+            "cambios": bool(agregados_tot or actualizados_tot or retirados_tot or reclasificados)}

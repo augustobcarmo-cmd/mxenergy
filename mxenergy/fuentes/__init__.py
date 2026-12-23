@@ -35,6 +35,7 @@ class Fuente:
         self.cfg = cfg or {}
         self.detalles: dict = {}      # para el registro de la corrida
         self.avisos: list[str] = []   # problemas no fatales
+        self.retirar: list[str] = []  # publicaciones guardadas que la fuente sustituyó por otras
 
     def recolectar(self, ctx: Contexto) -> list[dict]:  # pragma: no cover
         raise NotImplementedError
