@@ -357,6 +357,8 @@ class FuenteSEMARNAT(Fuente):
         self.espera = float(self.cfg.get("espera", 1))
         self.historial = int(self.cfg.get("historial_por_corrida", 12))
         self.inicio = self.cfg.get("inicio") or {}           # {anio, numero}: una gaceta que ya existe
+        self.conocidas: set[str] = set()                     # claves de los trámites que ya se guardaron
+        self._bajadas = self.por_leer = 0
 
     def recolectar(self, ctx: Contexto) -> list[dict]:
         estado = oficial.leer_estado(ctx, "semarnat")
@@ -364,7 +366,6 @@ class FuenteSEMARNAT(Fuente):
         faltan = estado.setdefault("sin_publicar", {})       # huecos en la numeración: año → número → intentos
         self.conocidas = {i.split(":")[1] for i in ctx.existentes if i.startswith("semarnat:")}
         items: list[dict] = []
-        self._bajadas = self.por_leer = 0
         try:
             # En enero todavía puede salir la última gaceta del año anterior.
             for anio in ([ctx.hoy.year - 1] if ctx.hoy.month == 1 else []) + [ctx.hoy.year]:
@@ -442,8 +443,8 @@ class FuenteSEMARNAT(Fuente):
         if g["fecha"] is None:
             self.avisos.append(f"La gaceta {g['nombre']} no trae fecha legible")
         self.avisos += [f"{g['nombre']}: {a}" for a in g["avisos"]]
-        if not g["proyectos"] and not g["consultas"]:
-            self.avisos.append(f"La gaceta {g['nombre']} no trajo proyectos ni consultas (¿cambió el formato?)")
+        if not g["proyectos"] and not g["consultas"] and not g["reuniones"]:
+            self.avisos.append(f"La gaceta {g['nombre']} no trajo proyectos, consultas ni reuniones (¿cambió el formato?)")
         ctx.log.debug("Gaceta %s (%s): %d proyectos, %d consultas", g["nombre"], g["fecha"], len(g["proyectos"]), len(g["consultas"]))
         return g
 

@@ -160,9 +160,10 @@ def test_reunion_publica_de_informacion(reglas):
     reunion = g["reuniones"][0]
     assert (reunion["clave"], reunion["dia"], reunion["promovente"]) == ("03BS2026U0030", "2026-09-01", "Hermandad en Armonía, A.C.")
     fuente = FuenteSEMARNAT(CFG_SEMARNAT)
-    ctx = ctx_dic(reglas, RedFalsa({}))
+    ctx = ctx_dic(reglas, RedFalsa({url_gaceta(41, 2026): fixture("semarnat_reunion.pdf")}))
+    g = fuente._leer(ctx, 41, 2026)
+    assert g["nombre"] == "DGIRA/0041/26" and fuente.avisos == []         # una gaceta solo con el aviso de la reunión está completa
     fuente.conocidas = {"03BS2026U0030"}                       # como si su ingreso hubiera sido de energía
-    g.update(url=url_gaceta(41, 2026), nombre="DGIRA/0041/26")
     item, = fuente._items(ctx, g, True)
     assert item["tipo_doc"] == "Reunión pública" and item["prioridad"] == "alta" and item["fecha"] == "2026-08-25"
     assert "Se hace el 1 sep 2026 en Centro de Convenciones de La Paz" in item["resumen"]
