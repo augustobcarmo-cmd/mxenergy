@@ -20,14 +20,4 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -q -r requirements-recolector.txt
-      - uses: actions/checkout@v4
-        with:
-          ref: datos
-          path: muestras
       - run: python scripts/sonda_temporal.py
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: muestras
-          path: muestras
-          retention-days: 1
