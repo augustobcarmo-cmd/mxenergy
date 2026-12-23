@@ -1,14 +1,20 @@
-"""Sonda temporal: ¿qué fuentes oficiales responden desde GitHub Actions?
+"""Sonda temporal: muestras reales de SCOEE y de la Gaceta Ecológica para construir los lectores.
 
-Una petición sencilla a cada una, con un nombre de cliente genérico. Se borra antes de unir la rama.
+Se borra antes de unir la rama. Todo lo que baja son publicaciones oficiales abiertas.
 """
+import json
+import pathlib
 import re
 import tempfile
+import time
 
 import certifi
 import requests
 
 UA = "Mozilla/5.0 (compatible; lector-publicaciones/1.0)"
+CAB = {"User-Agent": UA, "Accept-Language": "es-MX,es;q=0.9"}
+SAL = pathlib.Path("muestras")
+SAL.mkdir(exist_ok=True)
 
 with open(certifi.where(), encoding="utf-8") as a, open("config/certificados/intermedios.pem", encoding="utf-8") as b:
     paquete = tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False)
@@ -16,25 +22,52 @@ with open(certifi.where(), encoding="utf-8") as a, open("config/certificados/int
     paquete.close()
 
 
-def pedir(nombre, url, **kw):
+def guardar(nombre, r):
+    (SAL / nombre).write_bytes(r.content)
+    print(f"{nombre:32} {r.status_code} {len(r.content):>9} {r.headers.get('content-type', '')[:40]}")
+
+
+# --- SCOEE: la búsqueda de la propia página y el detalle de tres procedimientos
+s = requests.Session()
+s.headers.update(CAB)
+B = "https://scoee.cfe.mx/Portal/"
+r = s.get(B, timeout=(15, 60), verify=paquete.name)
+guardar("scoee_portal.html", r)
+if r.ok:
+    m = re.search(r'id="__AjaxAntiForgeryForm".*?name="__RequestVerificationToken"[^>]*value="([^"]+)"', r.text, re.S)
+    ficha = m.group(1) if m else ""
+    print("token:", bool(ficha))
+    time.sleep(2)
+    datos = {"__RequestVerificationToken": ficha, "TipoProcedimientoClave": "", "TipoContratacionClave": "",
+             "IdEntidadFederativa": "0", "Numero": "COEE-", "Descripcion": "",
+             "EstadoProcedimientoContratacionClave": "0", "FechaPublicacion": "", "FechaPublicacionIni": "",
+             "FechaPublicacionFin": "", "TestigoSocial": "0", "idCaracterProcedimiento": "0", "Modalidad": "0"}
+    p = s.post(B + "Procedure/getProcBusqueda", data=datos, timeout=(15, 60), verify=paquete.name,
+               headers={"X-Requested-With": "XMLHttpRequest", "Referer": B})
+    guardar("scoee_lista.json", p)
     try:
-        r = requests.get(url, headers={"User-Agent": UA, "Accept-Language": "es-MX,es;q=0.9"},
-                         timeout=(15, 60), **kw)
+        lista = p.json()
+        print("procedimientos:", len(lista), json.dumps(lista[:1], ensure_ascii=False)[:500])
+        for num in ("COEE-0040-2026", "COEE-0031-2026", "COEE-0025-2026"):
+            fila = next((x for x in lista if (x.get("Numero") or "").strip() == num), None)
+            if not fila:
+                print("no está", num)
+                continue
+            time.sleep(3)
+            d = s.post(B + "Procedure/Details", data={"id": fila["Id"]}, timeout=(15, 60),
+                       verify=paquete.name, headers={"Referer": B})
+            guardar(f"scoee_detalle_{num}.html", d)
+    except ValueError:
+        print("la búsqueda no devolvió JSON:", p.text[:300])
+
+# --- SEMARNAT: ¿hay un índice de Gacetas? y las últimas
+G = "https://sinat.semarnat.gob.mx:8443/"
+for nombre, ruta in [("sinat_gacetas_indice.html", "Gacetas/"), ("sinat_raiz.html", "")] + [
+        (f"gaceta_{n:04d}-26.pdf", f"Gacetas/archivos2026/gaceta_{n:04d}-26.pdf") for n in (58, 60, 61, 62, 63)]:
+    time.sleep(3)
+    try:
+        r = requests.get(G + ruta, headers=CAB, timeout=(15, 90))
     except requests.RequestException as e:
-        print(f"{nombre:34} FALLA {type(e).__name__}: {str(e)[:160]}")
-        return None
-    print(f"{nombre:34} {r.status_code} {len(r.content):>9} {r.headers.get('content-type', '')[:40]} {r.content[:60]!r}")
-    return r
-
-
-pedir("gob.mx/cne documentos", "https://www.gob.mx/cne/archivo/documentos")
-pedir("CNE sesión (PDF)", "https://www.gob.mx/cms/uploads/attachment/file/1122313/"
-      "Sesi_n_Ordinaria_del_15_de_diciembre_de_2026.pdf")
-pedir("datos.gob.mx electricidad", "https://www.datos.gob.mx/dataset/electricidad")
-r = pedir("repodatos robots", "https://repodatos.atdt.gob.mx/robots.txt")
-pedir("CNE permisos (CSV abierto)", "https://repodatos.atdt.gob.mx/api_update/cne/electricidad/ue_per_gen_sep26.csv")
-r = pedir("SINAT robots", "https://sinat.semarnat.gob.mx:8443/robots.txt")
-pedir("SINAT gaceta 0062-26", "https://sinat.semarnat.gob.mx:8443/Gacetas/archivos2026/gaceta_0062-26.pdf")
-r = pedir("SCOEE portal", "https://scoee.cfe.mx/Portal/", verify=paquete.name)
-if r is not None and r.ok:
-    print("SCOEE: trae el formulario de búsqueda:", bool(re.search(r"__AjaxAntiForgeryForm", r.text)))
+        print(f"{nombre:32} FALLA {type(e).__name__}: {str(e)[:140]}")
+        continue
+    guardar(nombre, r)
