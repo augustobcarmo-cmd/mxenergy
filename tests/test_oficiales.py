@@ -248,6 +248,64 @@ def test_estudios_y_resolutivos_de_cada_tramite(reglas):
     assert pedidos() and not any(ingreso in u or resuelto in u for u in pedidos())
 
 
+def test_si_la_lectura_se_corta_no_se_pierde_ninguna_gaceta(reglas):
+    """Cada gaceta se guarda en cuanto se lee: si el sitio se cae a la mitad, quedan las leídas y lo demás se pide en la corrida siguiente."""
+    red, estado = RedFalsa(tabla_oficiales()), {}
+    red.tabla |= {url_gaceta(61, 2026): fixture("semarnat_gaceta.pdf"), url_gaceta(60, 2026): ErrorRed("ConnectionError: reset")}
+    fuente = FuenteSEMARNAT(CFG_SEMARNAT)
+    items = fuente.recolectar(ctx_dic(reglas, red, estado))
+    leidas = {f"{int(n):04d}-26" for n in estado["oficiales"]["semarnat"]["leidas"]["2026"]}
+    assert leidas == {"0062-26", "0061-26"} == {i["id"].split(":")[3] for i in items} and "Se interrumpió" in fuente.avisos[-1]
+    red.tabla[url_gaceta(60, 2026)] = fixture("semarnat_gaceta.pdf")
+    items = FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx_dic(reglas, red, estado))
+    assert {i["id"].split(":")[3] for i in items} == {"0060-26"}
+
+
+def test_una_gaceta_danada_no_detiene_a_las_demas(reglas):
+    red, estado = RedFalsa(tabla_oficiales()), {}
+    red.tabla |= {url_gaceta(63, 2026): b"%PDF-1.6 cortado a la mitad", url_gaceta(64, 2026): fixture("semarnat_gaceta.pdf")}
+    fuente = FuenteSEMARNAT(CFG_SEMARNAT)
+    items = fuente.recolectar(ctx_dic(reglas, red, estado))
+    assert {i["id"].split(":")[3] for i in items} == {"0062-26", "0064-26"} and "DGIRA/0063/26" in fuente.avisos[0]
+    assert estado["oficiales"]["semarnat"]["sin_publicar"]["2026"]["63"] == 1        # se vuelve a pedir
+    # Si le faltan filas o no trae nada que se entienda, se anuncia completa.
+    red = RedFalsa({url_gaceta(62, 2026): fixture("semarnat_errata.pdf")})
+    revisar, = [i for i in FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx_dic(reglas, red, {})) if i["tipo_doc"] == "Gaceta"]
+    assert revisar["titulo"] == "Gaceta Ecológica DGIRA/0062/26: hay partes que no se pudieron leer" and revisar["prioridad"] == "alta"
+    # Si no se entiende ninguna, algo cambió: es un error y cuenta para la alerta.
+    red.tabla = {u: b"%PDF-1.6 otra cosa" for u in red.tabla if "gaceta" in u}
+    with pytest.raises(RuntimeError, match="ninguna gaceta"):
+        FuenteSEMARNAT(CFG_SEMARNAT).recolectar(ctx_dic(reglas, red, {}))
+
+
+def test_un_sitio_lento_no_se_come_la_corrida(reglas, monkeypatch):
+    """Cada fuente tiene unos minutos por corrida: lo que no alcanza queda para la siguiente, sin perder nada ni contarlo como falla."""
+    reloj = [0.0]
+    monkeypatch.setattr(oficial.time, "monotonic", lambda: reloj[0])
+
+    class RedLenta(RedFalsa):
+        def get(self, *a, **kw):
+            reloj[0] += tarda
+            return super().get(*a, **kw)
+
+        def post(self, *a, **kw):
+            reloj[0] += tarda
+            return super().post(*a, **kw)
+
+    for clase, cfg, clave, tarda in ((FuenteCNE, CFG_CNE, "cne", 60), (FuenteCFE, CFG_CFE, "cfe", 120), (FuenteSEMARNAT, CFG_SEMARNAT, "semarnat", 120)):
+        tabla = tabla_oficiales() | {url_gaceta(n, 2026): fixture("semarnat_gaceta.pdf") for n in (60, 61)}
+        entera = por_id(clase(cfg).recolectar(ctx_dic(reglas, RedFalsa(tabla, post=post_oficiales()), {})))
+        red, estado, junto, corridas = RedLenta(tabla, post=post_oficiales()), {}, {}, 0
+        while corridas < 8 and set(junto) != set(entera):
+            antes, corridas = red.peticiones, corridas + 1
+            fuente = clase(cfg)
+            junto |= por_id(fuente.recolectar(ctx_dic(reglas, red, estado)))
+            assert (red.peticiones - antes - 1) * tarda < 60 * oficial.MINUTOS, clave
+            assert set(junto) == set(entera) or any("minutos" in a for a in fuente.avisos), clave
+        assert corridas > 1 and {i: v["fecha"] for i, v in junto.items()} == {i: v["fecha"] for i, v in entera.items()}, clave
+        assert not estado["oficiales"][clave].get("fallas"), clave
+
+
 def test_si_el_sinat_no_responde_es_un_error(reglas):
     red = RedFalsa({url_gaceta(62, 2026): ErrorRed("ConnectionError: reset")})
     with pytest.raises(ErrorRed):
@@ -304,14 +362,46 @@ def test_comunicados_y_listas_de_la_cne(reglas):
     sueltos = {i["titulo"][:40]: i for i in items if not oficial.datos_de(i).get("sesion")}
     seis = sueltos["CNE aprueba seis permisos para proyectos"]
     assert seis["tipo_doc"] == "Comunicado" and seis["fecha"] == "2026-11-06" and seis["prioridad"] == "alta" and "649 MW" in seis["resumen"]
-    acta = sueltos["La CNE publica el acta de las Sesiones d"]
-    assert acta["tipo_doc"] == "Acta" and acta["prioridad"] == "baja"
     assert not any("petrolíferos" in t or "Gasoducto" in t for t in sueltos)
     # La lista de permisos que ya estaba no se anuncia; la del mes siguiente, sí.
     assert not any(i["id"].startswith("cne:lista") for i in items)
     red.tabla[DATOS_ABIERTOS] = fixture("cne_datos_abiertos.html").replace(b"septiembre de 2026", b"octubre de 2026")
     items = FuenteCNE(CFG_CNE).recolectar(ctx_dic(reglas, red, estado, hoy=date(2027, 1, 12)))
     assert [i["titulo"] for i in items] == ["La CNE actualiza la lista de permisos otorgados de generación de energía eléctrica, a octubre de 2026"]
+
+
+def test_actas_de_la_cne(reglas):
+    """Las actas se agregan meses después a la página de su mes, sin cambiarle la fecha: cuenta el día en que se subió cada una."""
+    red, estado = RedFalsa(tabla_oficiales()), {}
+    pagina = "https://www.gob.mx/cne/documentos/acta-de-las-sesiones-del-mes-de-junio-de-2026"
+    entera = red.tabla[pagina]
+    red.tabla[pagina] = re.sub(rb"<li[^>]*tabindex=\"3\".*?</li>", b"", entera, flags=re.S)
+    actas = lambda **kw: {i["titulo"].removeprefix("La CNE publica el acta de la "): i for i in FuenteCNE(CFG_CNE).recolectar(ctx_dic(reglas, red, estado, **kw)) if i["tipo_doc"] == "Acta"}  # noqa: E731
+    primera = actas()
+    assert {t: i["fecha"] for t, i in primera.items()} == {"2ª Sesión Extraordinaria de 2026": "2026-07-03", "5ª Sesión Ordinaria de 2026": "2026-07-08",
+                                                          "3ª Sesión Extraordinaria de 2026": "2026-11-24"}
+    quinta = primera["5ª Sesión Ordinaria de 2026"]                     # esta no está en gob.mx, sino en cne.gob.mx
+    assert quinta["id"] == "cne:acta:2026-5so" and quinta["url"].startswith("https://www.cne.gob.mx/DOCUMENTOS%20CNE/") and quinta["prioridad"] == "media"
+    assert estado["oficiales"]["cne"]["actas"]["pdf"]["2026 5ª Sesión Ordinaria"] == quinta["url"]
+    assert estado["oficiales"]["cne"]["ultima_sesion"] == "2026-12-15"
+    # Se revisan una vez al día; la que se agrega entra con el día en que aparece.
+    red.tabla[pagina] = entera
+    assert actas() == {}
+    assert {t: i["fecha"] for t, i in actas(hoy=date(2026, 12, 24)).items()} == {"6ª Sesión Ordinaria de 2026": "2026-12-24"}
+
+
+def test_una_sesion_que_no_se_entiende_se_anuncia_completa(reglas):
+    red, estado = RedFalsa(tabla_oficiales()), {}
+    ordinaria = next(u for u in red.tabla if "Sesi_n_Ordinaria" in u)
+    red.tabla[ordinaria] = fixture("semarnat_reunion.pdf")                # un PDF que no es un orden del día
+    fuente = FuenteCNE(CFG_CNE)
+    suelto, = [i for i in fuente.recolectar(ctx_dic(reglas, red, estado)) if i["tipo_doc"] == "Orden del día"]
+    assert suelto["titulo"] == "Orden del día de la CNE: Sesión Ordinaria del 15 de diciembre de 2026" and suelto["url"] == ordinaria
+    assert suelto["prioridad"] == "alta" and "No se pudo separar por temas" in fuente.avisos[0]
+    # Si el archivo no abre se intenta diez veces, y a la décima también se anuncia.
+    red.tabla[ordinaria], estado = ErrorRed("HTTP 500", 500), {}
+    veces = [sum(i["tipo_doc"] == "Orden del día" for i in FuenteCNE(CFG_CNE).recolectar(ctx_dic(reglas, red, estado))) for _ in range(11)]
+    assert veces == [0] * 9 + [1, 0]
 
 
 def test_la_pagina_del_mes_se_vuelve_a_abrir(reglas):
@@ -426,7 +516,7 @@ def test_si_el_scoee_se_cierra_a_media_carga(reglas):
     assert len(estado["oficiales"]["cfe"]["procedimientos"]) == 2 and estado["oficiales"]["cfe"]["cargando"]
     red.tabla_post.update(fichas)
     items = FuenteCFE(CFG_CFE).recolectar(ctx_dic(reglas, red, estado, hoy=date(2026, 12, 24)))
-    assert "cfe:COEE-0040-2026:2026-12-16" in por_id(items) and not estado["oficiales"]["cfe"]["cargando"]
+    assert "cfe:COEE-0025-2026:2026-10-28" in por_id(items) and not estado["oficiales"]["cfe"]["cargando"]
     red.tabla_post[f"{URL_SCOEE}Procedure/Details"] = lambda d: ErrorRed("HTTP 403", 403)
     with pytest.raises(RuntimeError):
         FuenteCFE(CFG_CFE).recolectar(ctx_dic(reglas, red, estado, hoy=date(2026, 12, 26)))

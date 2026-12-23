@@ -9,7 +9,9 @@ sí publica la CNE para cualquiera, y se lee aquí, está en gob.mx/cne:
   modificación o terminación, quién la presenta y el número de permiso. Es una lista de
   temas, no de resultados: aquí nunca se escribe que algo «se aprobó». La página del mes
   no cambia de fecha cuando le agregan un PDF, así que se vuelve a abrir en cada corrida.
-- **Comunicados y documentos** (convocatorias, resultados, actas): los que hablan de
+- **Actas**, que sí dicen qué se resolvió: salen meses después, escaneadas, y se agregan
+  a la página de su mes (que a veces nace vacía). Se revisan una vez al día durante un año.
+- **Comunicados y documentos** (convocatorias, resultados): los que hablan de
   electricidad, según `oficiales.cne.filtro.publicacion` en config/reglas.yaml.
 - **Listas de permisos otorgados**, que salen cada mes en datos.gob.mx: se avisa cuando
   aparece una nueva. El archivo no se descarga (el servidor lo niega a los programas).
@@ -21,7 +23,7 @@ import hashlib
 import io
 import re
 import time
-from datetime import date
+from datetime import date, timedelta
 from html import unescape
 from urllib.parse import urljoin
 
@@ -37,6 +39,8 @@ FUENTE = "CNE"
 DEPENDENCIA = "Comisión Nacional de Energía"
 
 _MES_SESION = re.compile(r"^Sesi[óo]n(?:es)? del mes de ([a-záéíóú]+) (?:de |del )?(\d{4})", re.I)
+_MES_ACTA = re.compile(r"^Actas? de las? sesi[óo]n(?:es)? del mes de ", re.I)
+_ACTA = re.compile(r"ACT[\W_]*(\d+)[\W_]*S([OE])[\W_]*(\d{4})", re.I)             # «CNE-ACT-6.SO-2026.pdf», «CNE_ACT_8.SO_2025.pdf»
 _SESION = re.compile(r"(\d+)\s*(?:[ªa°º.]|er|da|ra|ta|va)*\s+Sesi[óo]n (Ordinaria|Extraordinaria) del (\d{1,2})[º°]? de ([a-záéíóú]+) (?:de |del )?(\d{4})", re.I)
 _MATERIA = re.compile(r"^Temas? en Materia (?:de )?(.+?)\.?$", re.I)
 _TEMA = re.compile(r"^([IVXLC]+)\.\s+(\S.*)$")
@@ -91,11 +95,11 @@ def leer_listado(js: str, base: str = SITIO) -> list[dict]:
 
 
 def leer_pdfs(html: str, base: str = SITIO) -> list[dict]:
-    """Los PDF adjuntos a una página de gob.mx."""
+    """Los PDF de una página de gob.mx: casi todos están ahí mismo; algunas actas, en cne.gob.mx."""
     from selectolax.lexbor import LexborHTMLParser
 
     vistos, out = set(), []
-    for a in LexborHTMLParser(html).css('a[href*="/attachment/file/"]'):
+    for a in LexborHTMLParser(html).css("a[href]"):
         url = urljoin(base, a.attributes.get("href") or "")
         if url in vistos or not url.lower().endswith(".pdf"):
             continue
@@ -243,18 +247,22 @@ class FuenteCNE(Fuente):
 
     def recolectar(self, ctx: Contexto) -> list[dict]:
         self.reglas = ctx.reglas.oficial("cne")
-        estado = oficial.leer_estado(ctx, "cne")
+        estado = oficial.empezar(ctx, "cne")
         self.primera = not estado.get("historial_completo")      # lo que ya estaba publicado conserva sus fechas
         self.vistos: dict = estado.setdefault("documentos", {})   # url → fecha en que se leyó
         self.fallas: dict = estado.setdefault("fallas", {})       # url → veces que no abrió
+        self.actas: dict = estado.setdefault("actas", {"paginas": {}, "pdf": {}, "al": ""})     # las páginas de cada mes y el acta de cada sesión
         self.cuenta = {"sesiones": 0, "temas": 0, "omitidas": 0}
+        self.abiertas, self.caidas, self.cortada = 0, 0, False
         items = self._documentos(ctx)
-        for paso in (self._comunicados, self._listas):            # lo principal son las sesiones: lo demás no las tumba
+        for paso in (self._comunicados, self._actas, self._listas):            # lo principal son las sesiones: lo demás no las tumba
             try:
                 items += paso(ctx, estado)
             except (ErrorRed, ValueError) as e:
                 self.avisos.append(f"{paso.__name__.strip('_')}: {e}")
-        estado["historial_completo"] = not self.primera or not self.fallas
+        if self.caidas and not self.abiertas and not self.cortada:
+            raise RuntimeError(f"No abrió ninguna página ({self.avisos[0]})")
+        estado["historial_completo"] = not self.primera or not (self.fallas or self.cortada)
         sesiones = [d["fecha_oficial"] for i in items if (d := oficial.datos_de(i)).get("sesion")]
         estado["ultima_sesion"] = max([*sesiones, estado.get("ultima_sesion") or ""]) or None
         oficial.guardar_estado(ctx, "cne", estado)
@@ -262,10 +270,14 @@ class FuenteCNE(Fuente):
         return items
 
     def _abrir(self, ctx: Contexto, url: str, leer):
-        """`leer()`, o None si la página no abrió: se vuelve a intentar en las corridas siguientes, hasta diez veces."""
+        """`leer()`, o None si la página no abrió o no se entendió: se vuelve a intentar en las corridas siguientes, hasta diez veces."""
         try:
             resultado = leer()
-        except ErrorRed as e:
+        except oficial.SinTiempo:
+            self.cortada = True                                   # no es falla de la página
+            return None
+        except Exception as e:  # noqa: BLE001 — un archivo dañado no detiene a los demás
+            self.caidas += 1
             self.fallas[url] = self.fallas.get(url, 0) + 1
             self.avisos.append(f"No abrió {url}: {e}"[:300])
             if self.fallas[url] >= 10:
@@ -273,6 +285,7 @@ class FuenteCNE(Fuente):
                 self.fallas.pop(url)
             return None
         self.fallas.pop(url, None)
+        self.abiertas += 1
         return resultado
 
     def _fichas(self, ctx: Contexto, archivo: str) -> list[dict]:
@@ -294,6 +307,8 @@ class FuenteCNE(Fuente):
                 antiguedad = (ctx.hoy.year - int(m.group(2))) * 12 + ctx.hoy.month - (mes or 0)
                 if mes and (self.primera or antiguedad <= 2):
                     items += self._abrir(ctx, f["url"], lambda f=f: self._sesiones(ctx, f["url"])) or []
+            elif _MES_ACTA.match(f["titulo"]):
+                self.actas["paginas"].setdefault(f["url"], f["fecha"].isoformat())
             elif f["url"] not in self.vistos:
                 items += self._abrir(ctx, f["url"], lambda f=f: self._publicacion(ctx, f, "documento")) or []
         return items
@@ -318,9 +333,6 @@ class FuenteCNE(Fuente):
         titulo = " ".join(f["titulo"].split())
         titulo = oracion(titulo) if titulo.isupper() else titulo
         tipo_doc = "Comunicado" if clase == "comunicado" else self.reglas.tipo(titulo) or "Documento"
-        if tipo_doc == "Acta":
-            titulo = "La CNE publica el " + titulo[:1].lower() + titulo[1:]
-            cuerpo = "Con lo que se resolvió en cada sesión. Es un documento escaneado: se abre en el enlace"
         fecha = oficial.fecha_visible(ctx, f["fecha"], self.primera)
         item = oficial.nuevo("cne", "p" + modelo.id_noticia(f["url"])[2:], titulo=titulo, url=f["url"], fecha=fecha,
                              resumen=recortar(cuerpo, 900), dependencia=DEPENDENCIA, sigla="CNE", fuente_id=self.id, fuente=self.nombre,
@@ -329,6 +341,39 @@ class FuenteCNE(Fuente):
             item["hora"] = f["hora"]
         return [modelo.aplicar(item, oficial.clasificar(item, ctx.reglas))]
 
+    # --- actas ---
+
+    def _actas(self, ctx: Contexto, estado: dict) -> list[dict]:
+        items, hoy, desde = [], ctx.hoy.isoformat(), (ctx.hoy - timedelta(days=365)).isoformat()
+        if self.actas["al"] == hoy:
+            return items
+        for pagina in [u for u, f in self.actas["paginas"].items() if f >= desde]:
+            for pdf in self._abrir(ctx, pagina, lambda u=pagina: leer_pdfs(self._texto(ctx, u))) or []:
+                if pdf["url"] not in self.vistos:
+                    items += self._abrir(ctx, pdf["url"], lambda p=pdf: self._acta(ctx, p)) or []
+        if not self.cortada:
+            self.actas["al"] = hoy
+        return items
+
+    def _acta(self, ctx: Contexto, pdf: dict) -> list[dict]:
+        self._pausa()
+        subida = oficial.fecha_subida(ctx, pdf["url"]) or ctx.hoy
+        self.vistos[pdf["url"]] = ctx.hoy.isoformat()
+        ident, cual = hashlib.sha1(pdf["url"].encode()).hexdigest()[:12], f"una sesión de su Comité Técnico ({pdf['nombre']})"
+        if m := _ACTA.search(pdf["nombre"]):
+            sesion = f"{int(m[1])}ª Sesión {'Ordinaria' if m[2].upper() == 'O' else 'Extraordinaria'}"
+            self.actas["pdf"][f"{m[3]} {sesion}"] = pdf["url"]
+            ident, cual = f"{m[3]}-{int(m[1])}s{m[2].lower()}", f"la {sesion} de {m[3]}"
+        return [self._entera(ctx, f"acta:{ident}", "Acta", f"La CNE publica el acta de {cual}", pdf["url"], subida,
+                             "Dice qué se resolvió en cada tema de la sesión. Es un documento escaneado: se abre en el enlace")]
+
+    def _entera(self, ctx: Contexto, ident: str, tipo_doc: str, titulo: str, url: str, dia: date, resumen: str) -> dict:
+        """Un documento que se anuncia completo, sin separar por temas."""
+        item = oficial.nuevo("cne", ident, titulo=titulo, url=url, fecha=oficial.fecha_visible(ctx, dia, self.primera), resumen=oficial.frase(resumen),
+                             dependencia=DEPENDENCIA, sigla="CNE", fuente_id=self.id, fuente=self.nombre, tipo_doc=tipo_doc,
+                             datos={"fecha_oficial": dia.isoformat(), "clase": tipo_doc.lower()})
+        return modelo.aplicar(item, oficial.clasificar(item, ctx.reglas))
+
     # --- sesiones ---
 
     def _sesiones(self, ctx: Contexto, url: str) -> list[dict]:
@@ -336,18 +381,26 @@ class FuenteCNE(Fuente):
         for pdf in leer_pdfs(self._texto(ctx, url)):
             if pdf["url"] in self.vistos:
                 continue
-            self._pausa()
-            contenido = self._abrir(ctx, pdf["url"], lambda u=pdf["url"]: oficial.pedir(ctx, u).content)
-            if contenido is None:
-                continue
-            orden = leer_orden(paginas_pdf(contenido)) if contenido.startswith(b"%PDF") else {"fecha": None, "temas": []}
+            orden = self._abrir(ctx, pdf["url"], lambda u=pdf["url"]: self._orden(ctx, u))
+            if orden is None and pdf["url"] not in self.vistos:
+                continue                                          # se intenta otra vez en la corrida siguiente
+            orden = orden or {"fecha": None, "temas": []}
             self.vistos[pdf["url"]] = ctx.hoy.isoformat()
             if orden["fecha"] is None or not orden["temas"]:
-                self.avisos.append(f"No se pudo leer el orden del día {pdf['nombre']} ({url})")
+                # Se anuncia completo: una sesión nunca pasa en silencio.
+                self.avisos.append(f"No se pudo separar por temas el orden del día {pdf['nombre']} ({url})")
+                nombre = re.sub(r"\bSesi\W?n\b", "Sesión", pdf["nombre"].rsplit(".", 1)[0].replace("_", " "))
+                items.append(self._entera(ctx, f"orden:{hashlib.sha1(pdf['url'].encode()).hexdigest()[:12]}", "Orden del día", f"Orden del día de la CNE: {nombre}",
+                                          pdf["url"], orden["fecha"] or ctx.hoy, "No se pudo separar por temas: se abre completo en el enlace"))
                 continue
             self.cuenta["sesiones"] += 1
             items += self._temas(ctx, orden, pdf["url"])
         return items
+
+    def _orden(self, ctx: Contexto, url: str) -> dict:
+        self._pausa()
+        contenido = oficial.pedir(ctx, url).content
+        return leer_orden(paginas_pdf(contenido)) if contenido.startswith(b"%PDF") else {"fecha": None, "temas": []}
 
     def _temas(self, ctx: Contexto, orden: dict, url: str) -> list[dict]:
         visible = oficial.fecha_visible(ctx, orden["fecha"], self.primera)

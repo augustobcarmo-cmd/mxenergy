@@ -598,6 +598,7 @@ oficiales:
     tipos:
       - {nombre: Consulta pública, prioridad: alta}
       - {nombre: Reunión pública, prioridad: alta}
+      - {nombre: Gaceta, prioridad: alta}                  # con partes que no se pudieron leer: hay que abrirla
 
   cne:
     # Temas de las sesiones del Comité Técnico: todos los de electricidad, y de los de
@@ -632,7 +633,8 @@ oficiales:
     tipos:
       - {nombre: Revocación de permiso, prioridad: alta, terminos: [revocación]}
       - {nombre: Recurso o amparo, prioridad: media, terminos: [recurso de revisión, recursos de revisión, reconsideración, ejecutoria, ejecutorias, amparo]}
-      - {nombre: Terminación anticipada, prioridad: media, terminos: [terminación anticipada]}
+      - {nombre: Terminación de permiso de generación, prioridad: alta, terminos: ['re:terminacion anticipada.*\bgen \d{2,4}\b']}     # E/2138/GEN/2019: una central que se cae
+      - {nombre: Terminación anticipada, prioridad: media, terminos: [terminación anticipada]}      # autoabasto, cogeneración, importación
       - {nombre: Unidad de inspección, prioridad: baja, terminos: [unidad de inspección, unidades de inspección, unidad de verificación, unidades de verificación, prestador de servicios]}
       - {nombre: Migración de permiso, prioridad: alta, terminos: [migración, migrar]}
       - {nombre: Centros de carga, prioridad: baja, terminos: [exclusión de los centros de carga, inclusión de los centros de carga]}
@@ -640,8 +642,9 @@ oficiales:
       - {nombre: Modificación de permiso, prioridad: alta, terminos: [modificación, modificaciones, actualización, transferencia, cesión]}
       - {nombre: Permiso de generación, prioridad: alta, terminos: [permiso de generación, permisos de generación, permiso para generar, permisos para generar, permiso para la generación, permisos para la generación, permiso de generar, autorización para importar]}
       - {nombre: Tarifas, prioridad: media, terminos: [tarifas, tarifa]}
-      - {nombre: Acta, prioridad: baja, terminos: [acta de las sesiones, acta de la sesión]}
+      - {nombre: Acta, prioridad: media, terminos: [acta de las sesiones, acta de la sesión]}      # la única que dice qué se resolvió; sale unos meses después
       - {nombre: Lista de permisos, prioridad: media, terminos: [lista de permisos otorgados]}
+      - {nombre: Orden del día, prioridad: alta}           # el que no se pudo separar por temas: hay que abrirlo
       - {nombre: Regulación, prioridad: alta, terminos: [disposiciones administrativas, disposiciones, lineamientos, convocatoria, acuerdo de la comisión, acuerdo por el que, metodología, criterios, manual]}
       - {nombre: Comunicado, terminos: [comunicado]}       # sin prioridad fija: según sus términos, como una noticia
     # El proceso al que pertenece una solicitud, cuando el orden del día lo dice.

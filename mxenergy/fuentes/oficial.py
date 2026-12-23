@@ -14,7 +14,9 @@ import json
 import os
 import re
 import tempfile
+import time
 from datetime import date
+from email.utils import parsedate_to_datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -27,7 +29,12 @@ from mxenergy.reglas import RAIZ, Clasificacion, Reglas
 AGENTE = "Mozilla/5.0 (compatible; lector-publicaciones/1.0)"
 INTERMEDIOS = RAIZ / "config" / "certificados" / "intermedios.pem"
 HORA_CORTE = 9        # la síntesis del día se lee por la mañana: después de esta hora ya no cambia
+MINUTOS = 8           # por fuente y corrida: un sitio lento no puede dejar sin tiempo a las demás (ni a los avisos del grupo)
 TIPOS = ("cne", "cfe", "semarnat")
+
+
+class SinTiempo(ErrorRed):
+    """Se acabaron los minutos de la fuente: lo que falta se lee en la corrida siguiente."""
 
 
 @lru_cache(maxsize=1)
@@ -42,20 +49,44 @@ def certificados() -> str:
     return str(destino)
 
 
+def empezar(ctx: Contexto, fuente: str) -> dict:
+    """Arranca el tiempo de la fuente y da una copia de lo que ya leyó: solo se guarda si la corrida termina bien."""
+    ctx.limite = time.monotonic() + 60 * MINUTOS
+    return copy.deepcopy((ctx.estado.get("oficiales") or {}).get(fuente) or {})
+
+
+def _a_tiempo(ctx: Contexto) -> None:
+    if time.monotonic() >= ctx.limite:
+        raise SinTiempo(f"se acabaron sus {MINUTOS} minutos; lo que falta se lee en la corrida siguiente")
+
+
 def pedir(ctx: Contexto, url: str, datos: dict | None = None, cabeceras: dict | None = None):
     """GET (o POST si hay `datos`) con cliente genérico. Si el sitio dice que no, es que no:
     aquí no se reintenta imitando a un navegador."""
+    _a_tiempo(ctx)
     opciones = {"headers": {"User-Agent": AGENTE, **(cabeceras or {})}, "verify": certificados(), "respaldo": False}
     if datos is None:
         return ctx.red.get(url, **opciones)
     return ctx.red.post(url, data=datos, **opciones)
 
 
+def _asomarse(ctx: Contexto, url: str):
+    """La respuesta sin bajar el archivo: se piden solo sus primeros bytes."""
+    _a_tiempo(ctx)
+    return ctx.red.get(url, headers={"User-Agent": AGENTE, "Range": "bytes=0-7"}, verify=certificados(), respaldo=False, stream=True)
+
+
+def fecha_subida(ctx: Contexto, url: str) -> date | None:
+    """El día en que se subió un archivo, si el servidor lo dice."""
+    with _asomarse(ctx, url) as r:
+        cuando = r.headers.get("Last-Modified")
+    return parsedate_to_datetime(cuando).astimezone(tiempo.TZ).date() if cuando else None
+
+
 def pdf_publicado(ctx: Contexto, url: str) -> bool | None:
-    """Si el PDF está en el sitio, sin bajarlo: se piden solo sus primeros bytes. None si el sitio lo niega (403)."""
-    opciones = {"headers": {"User-Agent": AGENTE, "Range": "bytes=0-7"}, "verify": certificados(), "respaldo": False, "stream": True}
+    """Si el PDF está en el sitio. None si el sitio lo niega (403)."""
     try:
-        with ctx.red.get(url, **opciones) as r:
+        with _asomarse(ctx, url) as r:
             return next(r.iter_content(8), b"").startswith(b"%PDF")
     except ErrorRed as e:
         if e.codigo in (403, 404):
@@ -73,11 +104,6 @@ def fecha_visible(ctx: Contexto, oficial: date, historial: bool = False) -> date
     if historial or ctx.hoy < edicion or (ctx.hoy == edicion and ctx.ahora.hour < HORA_CORTE):
         return oficial
     return ctx.hoy
-
-
-def leer_estado(ctx: Contexto, fuente: str) -> dict:
-    """Copia de lo que la fuente ya leyó: solo se guarda si la corrida termina bien."""
-    return copy.deepcopy((ctx.estado.get("oficiales") or {}).get(fuente) or {})
 
 
 def guardar_estado(ctx: Contexto, fuente: str, estado: dict) -> None:

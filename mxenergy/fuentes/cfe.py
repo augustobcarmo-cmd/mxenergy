@@ -147,18 +147,23 @@ class FuenteCFE(Fuente):
 
     def recolectar(self, ctx: Contexto) -> list[dict]:
         self.reglas = ctx.reglas.oficial("cfe")
-        estado = oficial.leer_estado(ctx, "cfe")
+        estado = oficial.empezar(ctx, "cfe")
         conocidos: dict = estado.setdefault("procedimientos", {})
         primera = not conocidos
         hoy = ctx.hoy.isoformat()
         procedimientos = self._buscar(ctx)
         items, abiertas, fallidas = [], 0, []
-        for p in sorted(procedimientos, key=lambda x: x["publicado"] or ""):
+        # Primero los que nunca se han leído y los que llevan más días sin revisarse; entre ellos, los más recientes.
+        procedimientos.sort(key=lambda p: p["publicado"] or "", reverse=True)
+        for p in sorted(procedimientos, key=lambda p: conocidos.get(p["numero"], {}).get("revisado") or ""):
             antes = conocidos.get(p["numero"])
             if not self._toca(ctx, p, antes):
                 continue
             try:
                 ficha = self._ficha(ctx, p)
+            except oficial.SinTiempo as e:
+                self.avisos.append(f"Quedaron procedimientos por leer: {e}")
+                break
             except (ErrorRed, ValueError) as e:
                 fallidas.append(p["numero"])
                 ctx.log.debug("%s: %s", p["numero"], e)

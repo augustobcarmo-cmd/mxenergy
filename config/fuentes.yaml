@@ -52,7 +52,7 @@ semarnat:
   nombre: SEMARNAT · Gaceta Ecológica
   inicio: {anio: 2026, numero: 62}   # una gaceta que ya existe: de ahí se avanza y se completa el año hacia atrás
   historial_por_corrida: 70          # la primera vez lee el año completo (unos cuatro minutos)
-  documentos_por_corrida: 25         # trámites a los que se les busca el estudio y el resolutivo
+  documentos_por_corrida: 150        # trámites a los que se les busca el estudio y el resolutivo
 
 noticias:
   ventana_dias: 4                # cada corrida guarda lo publicado en los últimos N días

@@ -30,8 +30,9 @@ def fixture(nombre: str) -> bytes:
 
 
 class Respuesta:
-    def __init__(self, contenido: bytes):
+    def __init__(self, contenido: bytes, cabeceras: dict | None = None):
         self.content = contenido
+        self.headers = cabeceras or {}
         self.status_code = 200
         self.encoding = "utf-8"
 
@@ -53,7 +54,7 @@ class Respuesta:
 
 
 class RedFalsa:
-    """Responde según una tabla URL → bytes | Exception | callable(url).
+    """Responde según una tabla URL → bytes | Respuesta | Exception | callable(url).
 
     Los formularios (POST) se responden con `post`: URL → callable(datos)."""
 
@@ -88,6 +89,8 @@ class RedFalsa:
             raise ErrorRed(f"HTTP 404 en {url}", 404)
         if isinstance(r, Exception):
             raise r
+        if isinstance(r, Respuesta):
+            return r
         if isinstance(r, str):
             r = r.encode("utf-8")
         return Respuesta(r)
@@ -196,6 +199,11 @@ def tabla_oficiales() -> dict:
     tabla["https://www.gob.mx/cne/documentos/sesion-del-mes-de-diciembre-de-2026"] = fixture("cne_sesion_del_mes.html")
     for pdf in leer_pdfs(fixture("cne_sesion_del_mes.html").decode("utf-8")):
         tabla[pdf["url"]] = fixture("cne_sesion_ordinaria.pdf" if "_Ordinaria" in pdf["url"] else "cne_sesion_extraordinaria.pdf")
+    # Las actas de un mes, con el día en que se subió cada una (así lo dice su servidor).
+    tabla["https://www.gob.mx/cne/documentos/acta-de-las-sesiones-del-mes-de-junio-de-2026"] = fixture("cne_actas_del_mes.html")
+    subidas = ("Fri, 03 Jul 2026 20:15:52 GMT", "Wed, 08 Jul 2026 20:50:00 GMT", "Wed, 25 Nov 2026 02:15:45 GMT", "Fri, 23 Oct 2026 23:53:56 GMT")
+    for pdf, cuando in zip(leer_pdfs(fixture("cne_actas_del_mes.html").decode("utf-8")), subidas, strict=True):
+        tabla[pdf["url"]] = Respuesta(b"%PDF-1.7", {"Last-Modified": cuando})
     return tabla
 
 

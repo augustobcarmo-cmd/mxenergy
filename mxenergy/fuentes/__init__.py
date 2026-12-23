@@ -23,6 +23,7 @@ class Contexto:
     usar_navegador: bool = True
     vigilancia: object | None = None  # mxenergy.vigilancia.Vigilancia
     fuentes_con_datos: set[str] = field(default_factory=set)
+    limite: float = float("inf")     # hasta cuándo puede pedir la fuente en turno (oficial.empezar)
 
 
 class Fuente:

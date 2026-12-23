@@ -21,7 +21,9 @@ from __future__ import annotations
 import io
 import re
 import time
+from collections.abc import Iterator
 from datetime import date
+from itertools import chain
 
 from mxenergy import modelo, tiempo
 from mxenergy.fuentes import Contexto, Fuente
@@ -371,24 +373,28 @@ class FuenteSEMARNAT(Fuente):
         self.tope_documentos = int(self.cfg.get("documentos_por_corrida", 25))
         self.inicio = self.cfg.get("inicio") or {}           # {anio, numero}: una gaceta que ya existe
         self.conocidas: set[str] = set()                     # claves de los trámites que ya se guardaron
-        self._bajadas = self.por_leer = 0
+        self._bajadas = self._ilegibles = self.por_leer = 0
 
     def recolectar(self, ctx: Contexto) -> list[dict]:
-        estado = oficial.leer_estado(ctx, "semarnat")
+        estado = oficial.empezar(ctx, "semarnat")
         leidas = estado.setdefault("leidas", {})             # año → número → fecha de la gaceta
         faltan = estado.setdefault("sin_publicar", {})       # huecos en la numeración: año → número → intentos
         self.conocidas = {i.split(":")[1] for i in ctx.existentes if i.startswith("semarnat:")}
         items: list[dict] = []
+        # En enero todavía puede salir la última gaceta del año anterior.
+        anios = ([ctx.hoy.year - 1] if ctx.hoy.month == 1 else []) + [ctx.hoy.year]
+        nuevas = (self._nuevas(ctx, a, leidas.setdefault(str(a), {}), faltan.setdefault(str(a), {})) for a in anios)
         try:
-            # En enero todavía puede salir la última gaceta del año anterior.
-            for anio in ([ctx.hoy.year - 1] if ctx.hoy.month == 1 else []) + [ctx.hoy.year]:
-                items += self._nuevas(ctx, anio, leidas.setdefault(str(anio), {}), faltan.setdefault(str(anio), {}))
-            items += self._historial(ctx, leidas, faltan)
+            # Cada gaceta se guarda en cuanto se lee: si el sitio se cae a la mitad, solo falta lo que no se alcanzó a leer.
+            for de_una in chain(chain.from_iterable(nuevas), self._historial(ctx, leidas, faltan)):
+                items += de_una
         except ErrorRed as e:
             if not self._bajadas:
                 raise
             self.avisos.append(f"Se interrumpió la lectura de la gaceta: {e}")
         else:
+            if self._ilegibles and not self._bajadas:
+                raise RuntimeError(f"No se pudo leer ninguna gaceta ({self.avisos[0]})")
             self._documentos(ctx, estado, items)
         oficial.guardar_estado(ctx, "semarnat", {k: {a: v for a, v in estado[k].items() if v} for k in ("leidas", "sin_publicar", "documentos", "revisados") if k in estado})
         ultima = max(((f, n, a) for a, x in leidas.items() for n, f in x.items() if f), default=None)
@@ -433,9 +439,9 @@ class FuenteSEMARNAT(Fuente):
         except ErrorRed as e:
             ctx.log.info("SEMARNAT: se interrumpió la búsqueda de estudios y resolutivos: %s", e)
 
-    def _nuevas(self, ctx: Contexto, anio: int, leidas: dict, faltan: dict) -> list[dict]:
+    def _nuevas(self, ctx: Contexto, anio: int, leidas: dict, faltan: dict) -> Iterator[list[dict]]:
         """Las que siguen a la última leída. Tres números seguidos sin publicar: se acabó."""
-        items, primera = [], not leidas
+        primera = not leidas
         n = max((int(x) for x in leidas), default=0) + 1
         if primera and int(self.inicio.get("anio", 0)) == anio:
             n = int(self.inicio["numero"])
@@ -449,17 +455,16 @@ class FuenteSEMARNAT(Fuente):
                     faltan.setdefault(str(x), 0)
                 vacias = []
                 leidas[str(n)] = g["fecha"].isoformat() if g["fecha"] else ""
-                items += self._items(ctx, g, historial=primera and not ctx.fuentes_con_datos & {self.id})
+                yield self._items(ctx, g, historial=primera and not ctx.fuentes_con_datos & {self.id})
             n += 1
-        return items
 
-    def _historial(self, ctx: Contexto, leidas: dict, faltan: dict) -> list[dict]:
+    def _historial(self, ctx: Contexto, leidas: dict, faltan: dict) -> Iterator[list[dict]]:
         """Completa el año en curso hacia atrás, unas cuantas gacetas por corrida."""
         anio = str(ctx.hoy.year)
         hechas, huecos = leidas.get(anio, {}), faltan.setdefault(anio, {})
         ultimo = max((int(x) for x in hechas), default=0)
         pendientes = [n for n in range(1, ultimo) if str(n) not in hechas and huecos.get(str(n), 0) < 10]
-        items = []
+        self.por_leer = max(0, len(pendientes) - self.historial)
         for n in pendientes[::-1][:self.historial]:
             g = self._leer(ctx, n, int(anio))
             if g is None:
@@ -468,12 +473,10 @@ class FuenteSEMARNAT(Fuente):
             huecos.pop(str(n), None)
             hechas[str(n)] = g["fecha"].isoformat() if g["fecha"] else ""
             reciente = g["fecha"] is not None and (ctx.hoy - g["fecha"]).days <= 10
-            items += self._items(ctx, g, historial=not reciente)
-        self.por_leer = max(0, len(pendientes) - self.historial)
-        return items
+            yield self._items(ctx, g, historial=not reciente)
 
     def _leer(self, ctx: Contexto, numero: int, anio: int) -> dict | None:
-        """La gaceta leída, o None si todavía no se publica."""
+        """La gaceta leída, o None si todavía no se publica o no se entiende: se vuelve a pedir en las corridas siguientes."""
         if self.espera:
             time.sleep(self.espera)
         url = url_gaceta(numero, anio)
@@ -485,16 +488,21 @@ class FuenteSEMARNAT(Fuente):
             raise
         if not contenido.startswith(b"%PDF"):
             return None
+        nombre = f"DGIRA/{numero:04d}/{anio % 100:02d}"
+        try:
+            g = leer_gaceta(contenido)
+        except Exception as e:  # noqa: BLE001 — un archivo dañado no detiene a los demás
+            self._ilegibles += 1
+            self.avisos.append(f"No se pudo leer la gaceta {nombre}: {type(e).__name__}: {e}"[:300])
+            return None
         self._bajadas += 1
-        g = leer_gaceta(contenido)
-        g["url"] = url
-        g["nombre"] = f"DGIRA/{numero:04d}/{anio % 100:02d}"
+        g["url"], g["nombre"] = url, nombre
         g["numero"], g["anio"] = numero, anio
         if g["fecha"] is None:
             self.avisos.append(f"La gaceta {g['nombre']} no trae fecha legible")
-        self.avisos += [f"{g['nombre']}: {a}" for a in g["avisos"]]
         if not g["proyectos"] and not g["consultas"] and not g["reuniones"]:
-            self.avisos.append(f"La gaceta {g['nombre']} no trajo proyectos, consultas ni reuniones (¿cambió el formato?)")
+            g["avisos"].append("no trajo proyectos, consultas ni reuniones (¿cambió el formato?)")
+        self.avisos += [f"{g['nombre']}: {a}" for a in g["avisos"]]
         ctx.log.debug("Gaceta %s (%s): %d proyectos, %d consultas", g["nombre"], g["fecha"], len(g["proyectos"]), len(g["consultas"]))
         return g
 
@@ -515,7 +523,18 @@ class FuenteSEMARNAT(Fuente):
             if p["clave"]:
                 self.conocidas.add(p["clave"])
             items.append(self._item(ctx, g, p, visible))
+        if g["avisos"]:
+            items.append(self._entera(ctx, g, visible))
         return items
+
+    def _entera(self, ctx: Contexto, g: dict, visible: date) -> dict:
+        """Una gaceta con partes que no se pudieron leer: se anuncia completa, para que nada pase en silencio."""
+        item = oficial.nuevo(
+            "semarnat", f"gaceta:revisar:{g['numero']:04d}-{g['anio'] % 100:02d}", titulo=f"Gaceta Ecológica {g['nombre']}: hay partes que no se pudieron leer",
+            url=g["url"], fecha=visible, resumen=oficial.frase("Conviene abrirla completa", "Detalle: " + "; ".join(g["avisos"])), dependencia=DEPENDENCIA,
+            sigla="SEMARNAT", fuente_id=self.id, fuente=self.nombre, tipo_doc="Gaceta", etiquetas=g["nombre"],
+            datos={"gaceta": g["nombre"], "fecha_oficial": g["fecha"].isoformat() if g["fecha"] else None})
+        return modelo.aplicar(item, oficial.clasificar(item, ctx.reglas))
 
     def _item(self, ctx: Contexto, g: dict, p: dict, visible: date) -> dict:
         nombre = nombre_proyecto(p["proyecto"], (p["municipio"], p["entidad"], p["promovente"]))
