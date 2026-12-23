@@ -162,7 +162,7 @@ def test_corrida_con_vigilancia_avisa_una_sola_vez(tmp_path, config, red):
     assert aviso and aviso["n"] == 2 and not aviso["prueba"]
     assert aviso["titulo"].startswith("⚠️ Grupo Canadian Solar: CSIQ cae 8.2 % en un día")
     assert "@augustobcarmo-cmd" in aviso["cuerpo"] and "CSIQ cae 14.9 %" in aviso["cuerpo"]
-    assert "https://sintesis-energia-mx.streamlit.app" in aviso["cuerpo"]
+    assert "Todo en Inteligencia MX" in aviso["cuerpo"] and "streamlit" not in aviso["cuerpo"]
     assert Almacen(datos).leer_json("cotizaciones.json")["CSIQ"]["historial"][-1]["cierre"] == 5.05
     assert len(Almacen(datos).leer_json("avisos.json")) == 1
 

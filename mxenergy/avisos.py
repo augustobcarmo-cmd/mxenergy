@@ -65,7 +65,7 @@ def resumen_cotizacion(cotizaciones: dict, simbolo: str = "CSIQ") -> str:
 def armar(alarmas: list[dict], vig: Vigilancia, cotizaciones: dict, prueba: bool = False,
           recientes: list[dict] | None = None) -> dict:
     """Título y cuerpo del issue."""
-    app = vig.avisos.get("app") or ""
+    lugar = vig.avisos.get("lugar") or ""
     menciones = " ".join(f"@{u}" for u in vig.avisos.get("mencionar") or [])
     grupo = vig.nombre_grupo
     lineas: list[str] = []
@@ -95,9 +95,8 @@ def armar(alarmas: list[dict], vig: Vigilancia, cotizaciones: dict, prueba: bool
     cot = resumen_cotizacion(cotizaciones)
     if cot:
         lineas += [cot, ""]
-    if app:
-        lineas.append(f"Todo en la app: {app} (pestaña «🏢 Canadian Solar y mercado»).")
-        lineas.append("")
+    if lugar:
+        lineas += [f"Todo en {lugar}.", ""]
     lineas += ["---", f"Aviso automático de la Action «Recolectar» del repositorio. {menciones}".strip()]
     return {"titulo": titulo, "cuerpo": "\n".join(lineas) + "\n", "n": len(alarmas), "prueba": prueba}
 

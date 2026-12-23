@@ -328,4 +328,5 @@ avisos:
   mencionar:
     - augustobcarmo-cmd
   dias_atras: 7          # solo se avisa de lo publicado en los últimos N días
-  app: https://sintesis-energia-mx.streamlit.app
+  # Dónde se ve todo. Sin la dirección: los avisos son públicos y el sitio no.
+  lugar: Inteligencia MX, en Síntesis › Canadian Solar y mercado

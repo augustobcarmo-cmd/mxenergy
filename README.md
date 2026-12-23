@@ -1,6 +1,7 @@
 # Síntesis diaria del sector energético · México
 
-App: **https://sintesis-energia-mx.streamlit.app**
+Se lee en **Inteligencia MX**, la plataforma única del proyecto (acceso con invitación), que toma de aquí las reglas y los datos.
+La app de Streamlit (`app.py`) es la versión anterior y se va a apagar; el recolector y la rama `datos` siguen.
 
 Lo que publican el **Diario Oficial de la Federación** y la prensa especializada del sector energético,
 filtrado para el desarrollo de proyectos eléctricos y de almacenamiento en México, más la **vigilancia del
@@ -53,7 +54,7 @@ corridas.
 ## Cómo funciona
 
 ```
-GitHub Action «Recolectar»  ──►  rama datos (items.parquet, estado, logs)  ──►  app de Streamlit
+GitHub Action «Recolectar»  ──►  rama datos (items.parquet, estado, logs)  ──►  Inteligencia MX
  5:17 · 9:17 · 13:17 · 17:17 · 21:17 (CDMX)          un solo commit                lee la rama
 ```
 
