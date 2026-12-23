@@ -54,6 +54,7 @@ _EMPRESA = [re.compile(p, re.I) for p in (
 _REPRESENTA = re.compile(r"en representación de (.+?)" + _CORTE, re.I)
 _CENTRAL = re.compile(r"(?:para (?:su|la) )(?:central(?: el[ée]ctrica)?|proyecto|planta|parque)(?: denominad[oa])? (.+?)(?:,|\.$|$| respecto| en la figura)", re.I)
 _FIGURA = re.compile(r"en la figura de (.+?)(?:\.|,|$)", re.I)
+_DE_CONTENIDO = ("Regulación", "Tarifas")     # en estos importa lo que se pide, no quién lo pide
 _LISTA = re.compile(r"Lista de permisos otorgados de (generación de energía eléctrica|suministro eléctrico) \(actualización a ([a-záéíóú]+) de (\d{4})\)", re.I)
 
 
@@ -171,7 +172,7 @@ def leer_orden(paginas: list[str]) -> dict:
     for t in temas:
         for p in t["puntos"] or [{"n": None, "texto": t["texto"], "pagina": t["pagina"]}]:
             orden["temas"].append({"materia": t["materia"], "tema": t["tema"] + (f".{p['n']}" if p["n"] else ""),
-                                   "grupo": t["texto"].rstrip(":").strip() if p["n"] else "", "texto": p["texto"].strip(), "pagina": p["pagina"]})
+                                   "grupo": t["texto"].rstrip(":. ") if p["n"] else "", "texto": p["texto"].strip(), "pagina": p["pagina"]})
     return orden
 
 
@@ -194,7 +195,7 @@ def ficha_tema(t: dict, tramite: str | None, contexto: str | None = None) -> dic
     central = central.group(1).strip(" .,") if central else None
     permisos = list(dict.fromkeys(_PERMISO.findall(texto)))
     figura = _FIGURA.search(texto)
-    if quien and tramite:
+    if quien and tramite and tramite not in _DE_CONTENIDO:
         titulo = f"{tramite}: {quien}"
         if central and normalizar(central) not in normalizar(quien):
             titulo += f", central {central}"
@@ -206,6 +207,7 @@ def ficha_tema(t: dict, tramite: str | None, contexto: str | None = None) -> dic
         antes = texto[:hallada.start(1)].lower()
         de = "del" if antes.endswith(" el ") else "de la" if antes.endswith(" la ") else "de"
         titulo = f"Solicitud {de} {quien}" + (f" {resto}" if resto else "")
+        titulo = f"{tramite}: {titulo[:1].lower() + titulo[1:]}" if tramite else titulo
     else:
         titulo = re.sub(r"^(?:Una|Dos|Tres|Cuatro|Cinco) solicitud(?:es)? ", "Solicitud ", texto)
         if tramite and normalizar(tramite.split(" ")[0]) not in normalizar(titulo):

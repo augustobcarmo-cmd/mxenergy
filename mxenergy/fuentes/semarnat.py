@@ -4,7 +4,8 @@ La gaceta sale los jueves (y hay extraordinarias) en PDF, con número corrido:
 «Publicación No. DGIRA/0062/26». Trae los proyectos que ingresan al procedimiento de
 evaluación de impacto ambiental y los que se resuelven, en la DGIRA y en las oficinas
 de los estados, con clave, promovente, municipio y un resumen de la obra, más las
-consultas públicas. Es la primera señal pública de un proyecto nuevo.
+consultas públicas y las reuniones públicas de información. Es la primera señal pública
+de un proyecto nuevo.
 
 El SINAT no tiene una página que liste las gacetas, así que se pide el número
 siguiente al último leído: mientras no se publica, responde 404. Tampoco tiene
@@ -33,17 +34,19 @@ FUENTE = "SEMARNAT · Gaceta Ecológica"
 DEPENDENCIA = "Secretaría de Medio Ambiente y Recursos Naturales"
 
 _CLAVE = re.compile(r"^\d{2}[A-Z]{2}\d{4}[A-Z]{1,2}\d{3,4}$")
-_CLAVE_UNIFICADA = re.compile(r"^\d{2}/[A-Z0-9]+-")
-_FECHA = re.compile(r"^(\d{2})/([A-Z]{3})/(\d{2})$")
+_CLAVE_UNIFICADA = re.compile(r"^\d{2}/[A-Z0-9]")       # «22/MA-0093/12/25», «30/IPW0261/12/25»; a veces sigue en el renglón de abajo
+_FECHA = re.compile(r"^(\d{2})[/-]([A-Z]{3})[/-](\d{2})$")
 _MES = {m[:3].upper(): i + 1 for i, m in enumerate(tiempo.MESES)}
 _NUMERO = re.compile(r"Publicaci[óo]n No\. DGIRA/(\d{4})/(\d{2})")
-_DIA = re.compile(r"Ciudad de M[ée]xico,? (\d{1,2}) de ([a-záéíóú]+) de (\d{4})", re.I)
-_ENCABEZADO = re.compile(r"^(?:AÑO [XVIL]+\b|Ciudad de M[ée]xico,? \d{1,2} de )", re.I)
-_PIE = re.compile(r"^(?:Avenida Ejército Nacional No|Página \d+ de \d+)", re.I)
+_DIA = re.compile(r"Ciudad de M[ée]xico,? (?:a )?(\d{1,2})[º°]? de ([a-záéíóú]+) (?:de |del )?(\d{4})", re.I)
+_ENCABEZADO = re.compile(r"^(?:AÑO [XVIL]+\b|Ciudad de M[ée]xico,? (?:a )?\d{1,2}[º°]? de )", re.I)
+_PIE = re.compile(r"^(?:Avenida Ejército Nacional No|(?:Página )?\d+ de \d+$)", re.I)
 _SECTOR = re.compile(r"^\d{2}[A-Z]{2}\d{4}([A-Z])")
-_SECCION = re.compile(r"^\d\) ")
-_CONSULTA = "CONSULTA PÚBLICA DEL PROYECTO"
-_COLUMNAS = {"ENTIDAD": "entidad", "MUNICIPIO": "municipio", "CVE": "clave", "PROMOVENTE": "promovente",
+# Un resumen de obra también puede traer «1) Perforación de dos pozos…» al inicio de un renglón.
+_SECCION = re.compile(r"^\d\) ?(?=.*(?:INGRESADOS|RESOLUTIVOS|TR[ÁA]MITES UNIFICADOS|\bPEIA\b))")
+_CONSULTA = "CONSULTAPUBLICADELPROYECTO"       # sin espacios: en versalitas salen «C ONSULTA P ÚBLICA»
+_ERRATA = re.compile(r"^(FE DE ERRATAS?|DICE|DEBE DECIR):?$", re.I)
+_COLUMNAS = {"ENTIDAD": "entidad", "MUNICIPIO": "municipio", "CVE": "clave", "CLAVE": "clave", "PROMOVENTE": "promovente",
              "PROYECTO": "proyecto", "MODALIDAD": "modalidad", "VIGENCIA": "vigencia"}
 
 
@@ -65,15 +68,16 @@ def _renglones(pagina) -> list[list[dict]]:
 
 
 def _columnas(encabezado: list[dict], pagina) -> list[tuple[str, float, float]]:
-    """Nombre y límites de cada columna. Los límites son los de las celdas del encabezado."""
+    """Nombre y límites de cada columna. Los límites son los de las celdas del encabezado:
+    rectángulos desde julio de 2026; antes, una línea debajo de cada una."""
     centro = lambda w: (w["x0"] + w["x1"]) / 2  # noqa: E731
     arriba = min(w["top"] for w in encabezado)
-    celdas = [(r["x0"], r["x1"]) for r in pagina.rects
+    celdas = [(r["x0"], r["x1"]) for r in pagina.rects + pagina.lines
               if r["x1"] - r["x0"] > 12 and arriba - 12 <= r["top"] <= arriba + 24]
     fuera, fechas = [], 0
     for i, w in enumerate(encabezado):
         nombre = _COLUMNAS.get(w["text"])
-        if w["text"] == "PROYECTO" and i and encabezado[i - 1]["text"] == "CVE":
+        if w["text"] == "PROYECTO" and i and encabezado[i - 1]["text"] in ("CVE", "CLAVE"):
             continue                                              # «CVE PROYECTO» es una sola columna
         if w["text"] == "FECHA":
             nombre, fechas = ("ingreso", "resolucion")[min(fechas, 1)], fechas + 1
@@ -106,12 +110,15 @@ def _tipo_seccion(titulo: str) -> tuple[str, str]:
 
 
 def leer_gaceta(contenido: bytes) -> dict:
-    """{'numero', 'anio', 'fecha', 'proyectos': [...], 'consultas': [...], 'avisos': [...]}"""
+    """{'numero', 'anio', 'fecha', 'proyectos': [...], 'consultas': [...], 'reuniones': [...], 'avisos': [...]}"""
     import pdfplumber
 
-    g = {"numero": None, "anio": None, "fecha": None, "proyectos": [], "consultas": [], "avisos": []}
+    g = {"numero": None, "anio": None, "fecha": None, "proyectos": [], "consultas": [], "reuniones": [], "avisos": []}
     seccion, columnas, fila, en_texto, leyendo_titulo = None, [], None, False, False
     consulta: dict | None = None
+    sueltos: list[tuple[int, str]] = []                       # lo que no está en una tabla ni en una consulta
+    siguiente = 1                                             # las filas de cada tabla van numeradas desde el 1
+    errata = ""                                               # «Fe de erratas»: repite una fila de otra gaceta, mal y bien
     with pdfplumber.open(io.BytesIO(contenido)) as pdf:
         for n_pagina, pagina in enumerate(pdf.pages, 1):
             for renglon in _renglones(pagina):
@@ -129,19 +136,23 @@ def leer_gaceta(contenido: bytes) -> dict:
                 if texto.startswith("AVISO A PROMOVENTES"):
                     seccion = consulta = fila = None
                     continue
-                if texto.startswith(_CONSULTA):
-                    consulta = {"pagina": n_pagina, "renglones": []}
+                if sin_acentos(texto).upper().replace(" ", "").startswith(_CONSULTA):
+                    consulta = {"pagina": n_pagina, "renglones": [texto]}
                     g["consultas"].append(consulta)
                     seccion = fila = None
                     continue
                 if _SECCION.match(texto):
                     seccion, columnas, fila, consulta = texto, [], None, None
-                    leyendo_titulo = True
+                    leyendo_titulo, siguiente, errata = True, 1, ""
                     continue
                 if consulta is not None:
                     consulta["renglones"].append(texto)
                     continue
                 if seccion is None:
+                    sueltos.append((n_pagina, texto))
+                    continue
+                if m := _ERRATA.match(texto):
+                    errata, fila = m.group(1).lower(), None
                     continue
                 palabras = {w["text"] for w in renglon}
                 if {"ENTIDAD", "PROMOVENTE", "MODALIDAD"} <= palabras:
@@ -164,7 +175,15 @@ def leer_gaceta(contenido: bytes) -> dict:
                         and (_CLAVE.match(clave) or _CLAVE_UNIFICADA.match(clave))):
                     tipo, lugar = _tipo_seccion(seccion)
                     fila = {"tipo": tipo, "lugar": lugar, "pagina": n_pagina, "texto": [], "_c": por_columna}
-                    g["proyectos"].append(fila)
+                    if errata:
+                        fila["corrige"] = True
+                    else:
+                        n = int("".join(por_columna["no"]))
+                        if n != siguiente:
+                            g["avisos"].append(f"Página {n_pagina}: después de la fila {siguiente - 1} viene la {n}")
+                        siguiente = n + 1
+                    if errata != "dice":
+                        g["proyectos"].append(fila)
                     en_texto = False
                     continue
                 if fila is None or texto == "-":
@@ -180,43 +199,103 @@ def leer_gaceta(contenido: bytes) -> dict:
         c = {k: " ".join(v) for k, v in f.pop("_c").items()}
         f.update({"clave": (c.get("clave") or "").replace(" ", ""), "entidad": c.get("entidad", ""),
                   "municipio": c.get("municipio", ""), "promovente": c.get("promovente", ""),
-                  "proyecto": c.get("proyecto", ""), "modalidad": c.get("modalidad", ""),
+                  "proyecto": c.get("proyecto", ""), "modalidad": " ".join(re.sub(r"[.\-]", " ", c.get("modalidad", "")).split()),
                   "ingreso": _fecha(c.get("ingreso", "")), "resolucion": _fecha(c.get("resolucion", "")),
                   "vigencia": c.get("vigencia", ""), "texto": " ".join(f["texto"])})
-    g["consultas"] = [c for c in (leer_consulta(x) for x in g["consultas"]) if c]
+    hojas, g["consultas"] = g["consultas"], []
+    for hoja in hojas:
+        consulta = leer_consulta(hoja["renglones"])
+        if consulta["clave"]:
+            g["consultas"].append({"pagina": hoja["pagina"], **consulta})
+        else:
+            g["avisos"].append(f"La consulta pública de la página {hoja['pagina']} no trae la clave del proyecto")
+    g["reuniones"] = leer_reuniones(sueltos)
     return g
 
 
-_FECHA_LARGA = r"(\d{1,2})[º°]? DE ([A-ZÁÉÍÓÚ]+)(?: DEL? (\d{4}))?"
-_PERIODO = re.compile(r"PERIODO DEL " + _FECHA_LARGA + r" AL " + _FECHA_LARGA)
-_LUGAR = re.compile(r"SE LOCALIZAR[ÁA] EN (?:EL|LOS) MUNICIPIOS?(?: DE)? (.+?),? (?:EN )?(?:EL )?ESTADO DE (.+?)(?:,| EL CUAL| PROMOVIDO| REGISTRADO|\.)")
-_PROMOVIDO = re.compile(r"PROMOVID[OA] POR (?:LA EMPRESA |LA |EL )?(.+?),?\.? REGISTRAD[OA] CON LA CLAVE")
-_CLAVE_CONSULTA = re.compile(r"CLAVE DE(?:L)? PROYECTO (\d{2}[A-Z]{2}\d{4}[A-Z]{1,2}\d{3,4})")
+ESTADOS = ("Aguascalientes", "Baja California", "Baja California Sur", "Campeche", "Coahuila", "Colima", "Chiapas", "Chihuahua",
+           "Ciudad de México", "Durango", "Guanajuato", "Guerrero", "Hidalgo", "Jalisco", "México", "Michoacán", "Morelos", "Nayarit",
+           "Nuevo León", "Oaxaca", "Puebla", "Querétaro", "Quintana Roo", "San Luis Potosí", "Sinaloa", "Sonora", "Tabasco",
+           "Tamaulipas", "Tlaxcala", "Veracruz", "Yucatán", "Zacatecas")          # los dos primeros dígitos de la clave
+
+_COMILLAS = re.compile(r"[“”„‟«»]|[‘’']{2}")
+# Lo que va entre comillas; a veces falta la que cierra. Con una consulta de un nombre dentro de otro se queda el de adentro.
+_NOMBRE = re.compile(r'(?=PROYECTO:? (DENOMINADO )?"\s*([^"]{4,}?)\s*(?:"|,? QUE SE (?:LOCALI|UBIC|PRETEND)))', re.I)
+_SOLO_FORMULA = re.compile(r"^(?:LA )?MANIFESTACI[ÓO]N DE IMPACTO AMBIENTAL\b.*\bPROYECTO,?$", re.I)
+_PROMOVIDO = re.compile(r"PROMOVID[OA] POR (?:LA EMPRESA |LA MORAL |LA |EL |LOS )?(?!REGISTRAD)(.+?)\s*(?:\(L[AO]S? PROMOVENTES?\))?[,.]*\s*"
+                        r"(?:Y )?(?:REGISTRAD[OA]|AS[IÍ] ?MISMO|EN ESTE SENTIDO|QUE SE CELEBRAR[ÁA]|DE CONFORMIDAD|$)", re.I)
+_CLAVE_SUELTA = re.compile(r"CLAVE (?:DEL? PROYECTO )?(\d{2}[A-Z]{2}\d{4}[A-Z]{1,2}\d{3,4})", re.I)
+_MUNICIPIO = [re.compile(p, re.I) for p in (
+    r"MUNICIPIOS? (?:DE )?(?!L )(.+?),? (?:EN |DEL )?(?:EL )?ESTADO DE ([^,.;]+)", r"MUNICIPIOS? DE ([^,.;]+)")]
+_FECHA_LARGA = r"(\d{1,2})[º°]?(?: DE ([A-ZÁÉÍÓÚ]+))?(?: DEL? (\d{4}))?"
+_PERIODO = re.compile(r"PER[IÍ]ODO DEL " + _FECHA_LARGA + r" AL " + _FECHA_LARGA, re.I)
+_CELEBRA = re.compile(r"LLEVAR[ÁA] A CABO (?:EL )?(?:D[ÍI]A )?(?:[A-ZÁÉÍÓÚ]+,? )?(\d{1,2})[º°]? DE ([A-ZÁÉÍÓÚ]+) DEL? (\d{4})(?: EN (?:EL |LA )?\"\s*([^\"]+?)\s*\")?", re.I)
 
 
-def _dia_largo(dia: str, mes: str, anio: str | None, por_defecto: str | None = None) -> str | None:
-    m = sin_acentos(mes).lower()
-    anio = anio or por_defecto
+def _dia_largo(dia: str, mes: str | None, anio: str | None) -> str | None:
+    m = sin_acentos(mes or "").lower()
     if m not in tiempo.MESES or not anio:
         return None
     return date(int(anio), tiempo.MESES.index(m) + 1, int(dia)).isoformat()
 
 
-def leer_consulta(consulta: dict) -> dict | None:
+def _partidas(nombre: str) -> int:
+    """Cuántas palabras salieron partidas: «D ESALADORA M ARINA»."""
+    return len(re.findall(r"(?<!\w)[B-DF-HJ-NP-TV-XZ] (?=[A-ZÁÉÍÓÚÑ]{2})", nombre))
+
+
+def estado_de(clave: str) -> str:
+    """La clave de una MIA empieza con el número del estado: «03BS2026E0064»."""
+    n = int(clave[:2]) if clave[:2].isdigit() else 0
+    return ESTADOS[n - 1] if 0 < n <= len(ESTADOS) else ""
+
+
+def _aviso(texto: str) -> dict:
+    """Clave, nombre, promovente y lugar de un aviso escrito en prosa, en mayúsculas o en minúsculas."""
+    t = _COMILLAS.sub('"', " ".join(texto.split()))
+    m = _CLAVE_SUELTA.search(t)
+    clave = m.group(1).upper() if m else ""
+    inicio = t[:m.start() if m and m.start() < 2500 else 2500]       # después de la clave puede empezar otro aviso
+    nombres = [(_partidas(m.group(2)), -len(m.group(2).split()), m.end(2), m.group(2)) for m in _NOMBRE.finditer(inicio)
+               if not _SOLO_FORMULA.match(m.group(2))]
+    nombre = min(nombres, default=(0, 0, 0, ""))              # el encabezado suele salir partido, y el cuerpo, pegado
+    promovente = _PROMOVIDO.search(t[:2500])
+    promovente = promovente.group(1).strip(" ,.;") if promovente else ""
+    promovente += "." if re.search(r"\.\s?[A-Z]$", promovente) else ""
+    tramo = re.split(r"\b(?:PROMOVID|REGISTRAD)[OA]\b", inicio[max((n[2] for n in nombres), default=0):], maxsplit=1, flags=re.I)[0]
+    municipio = next((m for p in _MUNICIPIO if (m := p.search(tramo))), None)
+    entidad = municipio.group(2) if municipio and municipio.re.groups > 1 else estado_de(clave)
+    return {"clave": clave, "proyecto": nombre[3].strip(" ."), "promovente": "" if promovente.upper() in ("EL", "LA", "LOS") else promovente,
+            "municipio": municipio.group(1).strip() if municipio else "", "entidad": entidad.strip(), "_texto": t}
+
+
+def leer_consulta(renglones: list[str]) -> dict:
     """Los datos del aviso de consulta pública de un proyecto."""
-    t = " ".join(" ".join(consulta["renglones"]).split())
-    clave = _CLAVE_CONSULTA.search(t)
-    nombre = re.match(r"[“\"«]?(.+?)[”\"»]?\s*DE CONFORMIDAD CON", t)
-    if not clave or not nombre:
-        return None
-    lugar, promovente, periodo = _LUGAR.search(t), _PROMOVIDO.search(t), _PERIODO.search(t)
+    c = _aviso(" ".join(renglones))
+    periodo = _PERIODO.search(c.pop("_texto"))
     desde = hasta = None
     if periodo:
         d1, m1, a1, d2, m2, a2 = periodo.groups()
-        desde, hasta = _dia_largo(d1, m1, a1, a2), _dia_largo(d2, m2, a2, a1)
-    return {"pagina": consulta["pagina"], "clave": clave.group(1), "proyecto": nombre.group(1).strip(" “”\"«»"),
-            "municipio": lugar.group(1) if lugar else "", "entidad": lugar.group(2) if lugar else "",
-            "promovente": promovente.group(1) if promovente else "", "desde": desde, "hasta": hasta}
+        hasta = _dia_largo(d2, m2, a2 or a1)
+        desde = _dia_largo(d1, m1 or m2, a1 or a2)
+        if desde and hasta and desde > hasta and not a1:      # «del 18 de diciembre al 3 de febrero de 2027»
+            desde = _dia_largo(d1, m1, str(int(a2) - 1))
+    return {**c, "desde": desde, "hasta": hasta}
+
+
+def leer_reuniones(renglones: list[tuple[int, str]]) -> list[dict]:
+    """La convocatoria a una reunión pública de información (o su cambio de fecha): ocupa toda una gaceta extraordinaria."""
+    texto = " ".join(t for _, t in renglones)
+    if "REUNIONPUBLICADEINFORMACION" not in sin_acentos(texto).upper().replace(" ", ""):
+        return []
+    r = _aviso(texto)
+    t = r.pop("_texto")
+    if not r["proyecto"]:
+        return []
+    m = _CELEBRA.search(t)
+    cambia = re.search(r"SE REPROGRAMA|SE CANCELA|SE DIFIERE|SE SUSPENDE|SE POSPONE", t, re.I)
+    return [{"pagina": renglones[0][0], **r, "dia": _dia_largo(*m.groups()[:3]) if m else None, "sede": (m.group(4) or "") if m else "",
+             "cambio": cambia.group(0).lower() if cambia else ""}]
 
 
 # --- de la gaceta a la publicación ----------------------------------------------------
@@ -224,8 +303,9 @@ def leer_consulta(consulta: dict) -> dict | None:
 # «ELABORACIÓN DE LA MANIFESTACIÓN DE IMPACTO AMBIENTAL, EN SU MODALIDAD PARTICULAR DE LA…» no dice nada.
 _RELLENO = re.compile(r"^(?:ELABORACI[ÓO]N DE LA )?(?:MANIFESTACI[ÓO]N DE IMPACTO AMBIENTAL|MIA)\b,?(?: (?:EN SU )?MODALIDAD (?:PARTICULAR|REGIONAL)\b,?)?"
                       r"(?: (?:DEL|DE|PARA)(?: LA| EL)?\b)?(?: PROYECTO\b)?(?: DENOMINADO\b)?:?\s*", re.I)
-_UBICACION = re.compile(r",?\s*(?:UBICAD[OA]|LOCALIZAD[OA]|A UBICARSE)S?\s+EN\b.*$", re.I)
-_OBRA = re.compile(r"^(?:CONSTRU|OPERACI|INSTALACI|AMPLIACI|REHABILITACI|MODERNIZACI|SUMINISTRO|MANTENIMIENTO|DESARROLLO|CAMBIO DE USO)", re.I)
+_UBICACION = re.compile(r",?\s*(?:(?:UBICAD[OA]|LOCALIZAD[OA]|A UBICARSE)S?\s+EN(?! LAS? (?:CENTRAL|SUBESTACI))|CON FOLIO DE ACUSE)\b.*$", re.I)
+_OBRA = re.compile(r"^(?:[PM]\d{2}-[A-Z]{2,3}\d{0,2}:? )?(?:CONSTRU|OPERACI|INSTALACI|AMPLIACI|REHABILITACI|MODERNIZACI|SUMINISTRO|MANTENIMIENTO|"
+                   r"DESARROLLO|CAMBIO DE USO|REFORZAMIENTO|INCREMENTO|AUMENTO)", re.I)
 _MODALIDAD = {"MIA REGIONAL": "MIA regional", "MIA PARTICULAR": "MIA particular", "MIA REGIONAL CON RIESGO": "MIA regional con riesgo",
               "MIA PARTICULAR CON RIESGO": "MIA particular con riesgo", "INFORME PREVENTIVO": "informe preventivo",
               "TRÁMITE UNIFICADO A": "trámite unificado A", "TRÁMITE UNIFICADO B": "trámite unificado B"}
@@ -377,10 +457,12 @@ class FuenteSEMARNAT(Fuente):
         fecha = g["fecha"] or ctx.hoy
         visible = oficial.fecha_visible(ctx, fecha, historial)
         items = []
-        for p in g["proyectos"] + [{**c, "tipo": "consulta", "lugar": "dgira"} for c in g["consultas"]]:
+        for p in (g["proyectos"] + [{**c, "tipo": "consulta", "lugar": "dgira"} for c in g["consultas"]]
+                  + [{**r, "tipo": "reunion", "lugar": "dgira"} for r in g["reuniones"]]):
             if not self._interesa(ctx, p):
                 continue
-            self.conocidas.add(p["clave"])
+            if p["clave"]:
+                self.conocidas.add(p["clave"])
             items.append(self._item(ctx, g, p, visible))
         return items
 
@@ -388,20 +470,25 @@ class FuenteSEMARNAT(Fuente):
         nombre = nombre_proyecto(p["proyecto"], (p["municipio"], p["entidad"], p["promovente"]))
         donde, promovente = lugar(p["municipio"], p["entidad"]), capitalizar(p["promovente"])
         modalidad = _MODALIDAD.get(p.get("modalidad", ""), (p.get("modalidad") or "").lower())
-        tipo_doc = {"ingreso": "Ingreso", "resolutivo": "Resolutivo", "consulta": "Consulta pública"}[p["tipo"]]
+        tipo_doc = {"ingreso": "Ingreso", "resolutivo": "Resolutivo", "consulta": "Consulta pública", "reunion": "Reunión pública"}[p["tipo"]]
         gaceta = f"Gaceta Ecológica {g['nombre']}, del {oficial.fecha_texto(g['fecha'])}" if g["fecha"] else f"Gaceta Ecológica {g['nombre']}"
-        ficha = f"{modalidad[:1].upper() + modalidad[1:]}, clave {p['clave']}" if modalidad else f"Clave {p['clave']}"
+        ficha = f"{modalidad[:1].upper() + modalidad[1:]}, clave {p['clave']}" if modalidad else f"Clave {p['clave']}" if p["clave"] else ""
         if p["tipo"] == "ingreso":
-            titulo = f"Ingresa a evaluación ambiental: {nombre}"
+            titulo = f"{'Corrige los datos del ingreso' if p.get('corrige') else 'Ingresa'} a evaluación ambiental: {nombre}"
             detalle = obra(p["texto"], (p["municipio"], p["entidad"], p["proyecto"], p["promovente"]))
             ficha += f"; ingresó el {oficial.fecha_texto(p['ingreso'])}" if p["ingreso"] else ""
         elif p["tipo"] == "resolutivo":
-            titulo = f"Se resuelve la evaluación ambiental: {nombre}"
+            titulo = f"{'Corrige los datos del resolutivo de' if p.get('corrige') else 'Se resuelve'} la evaluación ambiental: {nombre}"
             vigencia = p["vigencia"].lower()
             detalle = "La gaceta no dice el sentido del resolutivo"
             detalle += ("; en vigencia pone «no aplica»" if vigencia == "no aplica" else f"; da una vigencia de {vigencia}" if vigencia else "")
             ficha += f"; ingresó el {oficial.fecha_texto(p['ingreso'])}" if p["ingreso"] else ""
             ficha += f" y se resolvió el {oficial.fecha_texto(p['resolucion'])}" if p["resolucion"] else ""
+        elif p["tipo"] == "reunion":
+            titulo = f"Reunión pública de información{', que ' + p['cambio'] if p['cambio'] else ''}: {nombre}"
+            detalle = "Es parte de la consulta pública: la empresa explica el proyecto y cualquiera puede opinar"
+            if p["dia"]:
+                detalle = f"Se hace el {oficial.fecha_texto(p['dia'])}{' en ' + p['sede'] if p['sede'] else ''}. " + detalle
         else:
             titulo = f"Abre consulta pública: {nombre}"
             detalle = "Cualquier interesado puede ver el estudio y mandar observaciones"
@@ -411,12 +498,12 @@ class FuenteSEMARNAT(Fuente):
         cola = oficial.frase(ficha, gaceta)
         resumen = oficial.frase(f"Promovente: {promovente}" if promovente else None, recortar(detalle, 1100 - len(cola)), cola)
         item = oficial.nuevo(
-            "semarnat", f"{p['clave']}:{p['tipo']}:{g['numero']:04d}-{g['anio'] % 100:02d}", titulo=titulo,
+            "semarnat", f"{p['clave'] or 'sin-clave'}:{p['tipo']}:{g['numero']:04d}-{g['anio'] % 100:02d}", titulo=titulo,
             url=f"{g['url']}#page={p['pagina']}", fecha=visible, resumen=resumen, dependencia=DEPENDENCIA,
             sigla="SEMARNAT", fuente_id=self.id, fuente=self.nombre, tipo_doc=tipo_doc,
-            etiquetas=f"{p['clave']} · {g['nombre']}",
+            etiquetas=" · ".join(filter(None, [p["clave"], g["nombre"]])),
             datos={"clave": p["clave"], "proyecto": nombre, "empresa": promovente, "municipio": capitalizar(p["municipio"]),
                    "estado": capitalizar(p["entidad"]), "lugar": p["lugar"], "gaceta": g["nombre"],
                    "fecha_oficial": g["fecha"].isoformat() if g["fecha"] else None, "ingreso": p.get("ingreso"),
-                   "resolucion": p.get("resolucion"), "vigencia": p.get("vigencia"), "desde": p.get("desde"), "hasta": p.get("hasta")})
+                   "resolucion": p.get("resolucion"), "vigencia": p.get("vigencia"), "desde": p.get("desde") or p.get("dia"), "hasta": p.get("hasta") or p.get("dia")})
         return modelo.aplicar(item, oficial.clasificar(item, ctx.reglas))

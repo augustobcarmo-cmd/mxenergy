@@ -552,7 +552,6 @@ oficiales:
         - storage
         - almacenamiento de energía
         - almacenamiento en baterías
-        - baterías
         - central eléctrica
         - central de generación
         - generación de energía
@@ -565,7 +564,7 @@ oficiales:
         - hidroeléctric*
         - geotérmic*
         - geotermoeléctric*
-        - hidrógeno
+        - hidrógeno verde
         - subestación*
         - subestacion*
         - línea de transmisión
@@ -593,10 +592,12 @@ oficiales:
         - sistema de almacenamiento de energía
         - almacenamiento de energía en baterías
         - bess
+        - cogeneración
     # La DGIRA evalúa los proyectos grandes; las oficinas de los estados, los chicos.
     prioridad_por_lugar: {dgira: alta, oficina: media}
     tipos:
       - {nombre: Consulta pública, prioridad: alta}
+      - {nombre: Reunión pública, prioridad: alta}
 
   cne:
     # Temas de las sesiones del Comité Técnico: todos los de electricidad, y de los de

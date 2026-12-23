@@ -12,7 +12,7 @@ from mxenergy.almacen import Almacen
 from mxenergy.fuentes import oficial
 from mxenergy.fuentes.cfe import (FuenteCFE, adjudicatario, leer_ficha, leer_lista, lista_documentos, nombre_procedimiento)
 from mxenergy.fuentes.cne import DATOS_ABIERTOS, FuenteCNE, leer_articulo, leer_listado, leer_listas, leer_orden, leer_pdfs, paginas_pdf
-from mxenergy.fuentes.semarnat import FuenteSEMARNAT, leer_gaceta, nombre_proyecto, url_gaceta
+from mxenergy.fuentes.semarnat import FuenteSEMARNAT, leer_consulta, leer_gaceta, nombre_proyecto, url_gaceta
 from mxenergy.recolector import correr, reclasificar
 from mxenergy.red import ErrorRed
 from mxenergy.texto import capitalizar, empresa, oracion
@@ -109,9 +109,74 @@ def test_gaceta_ecologica():
                                "hasta": "2027-02-03"}]
 
 
+def test_gaceta_con_el_formato_anterior():
+    """Hasta el 2 de julio de 2026 la tabla iba con líneas en vez de recuadros, y la fecha, con «a»."""
+    g = leer_gaceta(fixture("semarnat_gaceta_anterior.pdf"))
+    assert (g["numero"], g["fecha"], g["avisos"]) == (20, date(2026, 4, 30), [])
+    p = {x["clave"]: x for x in g["proyectos"]}
+    assert len(p) == 12
+    camino = p["11GU2026E0028"]
+    assert camino["proyecto"] == "CAMINO REAL" and camino["ingreso"] == "2026-04-22" and camino["modalidad"] == "MIA REGIONAL"
+    assert camino["promovente"] == "ATLAS RENEWABLE ENERGY DESARROLLOS MÉXICO, S.A.P.I. DE C.V." and "238.14 MW" in camino["texto"]
+    resuelto = p["08CI2019E0094"]
+    assert (resuelto["tipo"], resuelto["proyecto"], resuelto["resolucion"], resuelto["vigencia"]) == ("resolutivo", "LOS SANTOS SOLAR II", "2026-02-19", "NO APLICA")
+
+
+def test_consulta_publica_escrita_en_minusculas():
+    g = leer_gaceta(fixture("semarnat_consulta.pdf"))
+    assert g["consultas"] == [{"pagina": 1, "clave": "23QR2026E0035", "proyecto": "FIDEICOMISO AERODERIVADAS, UNIDADES AERODERIVADAS RIVIERA MAYA CENTRAL TURBOGÁS NIZÚC",
+                               "promovente": "Comisión Federal de Electricidad", "municipio": "Benito Juárez", "entidad": "Quintana Roo",
+                               "desde": "2026-11-04", "hasta": "2026-12-02"}] and not g["avisos"]
+
+
+def test_datos_de_una_consulta_publica():
+    c = leer_consulta(['C ONSULTA P ÚBLICA DEL P ROYECTO “D ESALADORA M ARINA”', 'DE CONFORMIDAD CON LA LEY, RESPECTO DEL PROYECTO DENOMINADO “DESALADORA MARINA”, QUE SE',
+                       'LOCALIZARÁ EN EL MUNICIPIO DE LA PAZ, ESTADO DE BAJA CALIFORNIA SUR, PROMOVIDO POR LA EMPRESA CLUB DE YATES, S.A. DE C.V. REGISTRADO CON LA CLAVE DE',
+                       'PROYECTO 03BS2026HD057. DURANTE EL PERÍODO DEL 1 AL 28 DE OCTUBRE DE 2026, A FIN DE QUE CUALQUIER INTERESADO'])
+    assert c == {"clave": "03BS2026HD057", "proyecto": "DESALADORA MARINA", "promovente": "CLUB DE YATES, S.A. DE C.V.", "municipio": "LA PAZ",
+                 "entidad": "BAJA CALIFORNIA SUR", "desde": "2026-10-01", "hasta": "2026-10-28"}
+    # Sin municipio ni promovente en el texto: el estado sale de la clave, y el año que falta, de la otra fecha.
+    c = leer_consulta(['CONSULTA PÚBLICA DEL PROYECTO “X-1 SOLAR”, PROMOVIDO POR EL REGISTRADO CON LA CLAVE DE PROYECTO 18NA2026E0004. DURANTE EL PERIODO DEL 18 DE DICIEMBRE',
+                       'AL 3 DE FEBRERO DE 2027, A FIN DE'])
+    assert (c["proyecto"], c["promovente"], c["entidad"], c["desde"], c["hasta"]) == ("X-1 SOLAR", "", "Nayarit", "2026-12-18", "2027-02-03")
+
+
+def test_fe_de_erratas_de_la_gaceta(reglas):
+    """La gaceta repite la fila equivocada («Dice») y la buena («Debe decir»): solo cuenta la buena."""
+    g = leer_gaceta(fixture("semarnat_errata.pdf"))
+    corregidas = [p for p in g["proyectos"] if p.get("corrige")]
+    assert [(p["clave"], p["promovente"]) for p in corregidas] == [("26SO2025MD036", "GAZPAH,S.A. DE C.V.")]
+    assert "26SO2026MD036" not in {p["clave"] for p in g["proyectos"]}
+    # Las filas van numeradas: si falta alguna, se avisa (aquí faltan las páginas de en medio).
+    assert g["avisos"] == ["Página 2: después de la fila 6 viene la 23"]
+    fuente = FuenteSEMARNAT(CFG_SEMARNAT)
+    item = fuente._item(ctx_dic(reglas, RedFalsa({})), {**g, "url": url_gaceta(28, 2026), "nombre": "DGIRA/0028/26"}, corregidas[0], g["fecha"])
+    assert item["titulo"].startswith("Corrige los datos del ingreso a evaluación ambiental: Despojo de Minerales")
+
+
+def test_reunion_publica_de_informacion(reglas):
+    g = leer_gaceta(fixture("semarnat_reunion.pdf"))
+    assert not g["proyectos"] and not g["avisos"] and len(g["reuniones"]) == 1
+    reunion = g["reuniones"][0]
+    assert (reunion["clave"], reunion["dia"], reunion["promovente"]) == ("03BS2026U0030", "2026-09-01", "Hermandad en Armonía, A.C.")
+    fuente = FuenteSEMARNAT(CFG_SEMARNAT)
+    ctx = ctx_dic(reglas, RedFalsa({}))
+    fuente.conocidas = {"03BS2026U0030"}                       # como si su ingreso hubiera sido de energía
+    g.update(url=url_gaceta(41, 2026), nombre="DGIRA/0041/26")
+    item, = fuente._items(ctx, g, True)
+    assert item["tipo_doc"] == "Reunión pública" and item["prioridad"] == "alta" and item["fecha"] == "2026-08-25"
+    assert "Se hace el 1 sep 2026 en Centro de Convenciones de La Paz" in item["resumen"]
+    fuente.conocidas = set()
+    assert fuente._items(ctx, g, True) == []
+
+
 def test_nombre_de_proyecto_sin_formulas():
     assert nombre_proyecto("MANIFESTACIÓN DE IMPACTO AMBIENTAL MODALIDAD PARTICULAR DEL PROYECTO PARQUE SOLAR LAS LOMAS") == "Parque Solar Las Lomas"
     assert nombre_proyecto("PARQUE EÓLICO EL GUAJILLO UBICADO EN EL MUNICIPIO DE REYNOSA") == "Parque Eólico El Guajillo"
+    assert nombre_proyecto("AERODERIVADAS, UBICADAS EN LA CENTRAL TURBOGAS CANCUN") == "Aeroderivadas, Ubicadas en la Central Turbogas Cancun"
+    assert nombre_proyecto("LINEA DE TRANSMISION PARQUE SOLAR JALISCO - SE PALO ALTO") == "Línea de Transmisión Parque Solar Jalisco - SE Palo Alto"
+    assert nombre_proyecto("P20-PE1: REFORZAMIENTO DE LA RED DEL CORREDOR INDUSTRIAL MERIDA – UMAN") == "P20-PE1: reforzamiento de la red del corredor industrial Mérida – Umán"
+    assert nombre_proyecto("CENTRAL FV HORCONES, CON FOLIO DE ACUSE DE RECEPCION SEGUNDA CONVOCATORIA") == "Central FV Horcones"
 
 
 def test_de_la_gaceta_solo_lo_del_sector(reglas):

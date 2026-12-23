@@ -57,7 +57,8 @@ _ARTICULOS = {"el", "la", "las", "los"}
 _MENORES = {"a", "al", "ante", "bajo", "con", "de", "del", "desde", "e", "en", "entre", "hacia", "hasta", "lo", "mediante", "ni",
             "o", "para", "por", "que", "según", "sin", "sobre", "su", "sus", "u", "un", "una", "y"} | _ARTICULOS
 _SIGLAS = {"BESS", "CCC", "CCI", "CEL", "CELS", "CENACE", "CENAGAS", "CFE", "CFV", "CNE", "CONAGUA", "CTG", "DTU", "FV", "GCR",
-           "GN", "GNL", "LT", "LTI", "MEM", "MIA", "PEMEX", "PFV", "POI", "PV", "RNT", "SAE", "SAEE", "SEMARNAT", "SENER", "SICT",
+           "GN", "GNL", "LAT", "LT", "LTI", "MEM", "MIA", "PE", "PEMEX", "PFV", "POI", "PS", "PV", "RNT", "SAE", "SAEE", "SEMARNAT",
+           "SENER", "SET", "SICT",
            "II", "III", "IV", "VI", "VII", "VIII", "IX", "XI", "XII"}
 # Unidades: las primeras no se confunden con nada; las otras solo lo son detrás de un número.
 _UNIDADES = {"MW": "MW", "MWH": "MWh", "GWH": "GWh", "KWH": "kWh", "MWP": "MWp", "MWAC": "MWac", "MWCA": "MWca", "MWDC": "MWdc",
@@ -78,7 +79,13 @@ _PROPIOS = ("Comisión Federal de Electricidad", "Centro Nacional de Control de 
             "Estado de México", "Aguascalientes", "Baja California Sur", "Baja California", "Campeche", "Chiapas", "Chihuahua",
             "Coahuila", "Colima", "Durango", "Guanajuato", "Guerrero", "Hidalgo", "Jalisco", "Michoacán", "Morelos", "Nayarit",
             "Nuevo León", "Oaxaca", "Puebla", "Querétaro", "Quintana Roo", "San Luis Potosí", "Sinaloa", "Sonora", "Tabasco",
-            "Tamaulipas", "Tlaxcala", "Veracruz", "Yucatán", "Zacatecas", "México")
+            "Tamaulipas", "Tlaxcala", "Veracruz", "Yucatán", "Zacatecas", "México",
+            # ciudades que salen seguido en los nombres de las obras
+            "Acapulco", "Altamira", "Cancún", "Celaya", "Ciudad Juárez", "Ciudad Obregón", "Coatzacoalcos", "Cozumel", "Culiacán",
+            "Ensenada", "Guadalajara", "Guaymas", "Hermosillo", "Irapuato", "La Paz", "Los Cabos", "Los Mochis", "Manzanillo",
+            "Matamoros", "Mazatlán", "Mérida", "Mexicali", "Monterrey", "Nogales", "Nuevo Laredo", "Playa del Carmen",
+            "Puerto Vallarta", "Reynosa", "Riviera Maya", "Salamanca", "Saltillo", "Silao", "Tampico", "Tijuana", "Toluca", "Torreón",
+            "Tulum", "Umán", "Valladolid", "Villahermosa")
 
 # Palabras del sector que en mayúsculas suelen venir sin acento.
 _ACENTOS = [(re.compile(r"\b(\w+(?:[csx]|st))ion\b", re.I), r"\1ión"),
@@ -105,6 +112,7 @@ def empresa(s: str | None) -> str:
         s, n = patron.subn(limpia, s)
         if n:
             break
+    s = re.sub(r"\bComisión Federal de Electricidad,? E\s*\.?\s*P\s*\.?\s*E\b\s*\.?", "Comisión Federal de Electricidad", s)
     return s.strip(" ,;")
 
 
@@ -135,7 +143,7 @@ def _protegido(s: str):
 
 
 def _es_subestacion(antes: str, despues: str) -> bool:
-    if re.search(r"\(\s*$", antes) or re.search(r"\b(?:la|las|una|dos|nueva|futura|de|en|y|a)\s+$", antes, re.I):
+    if re.search(r"[(/–-]\s*$", antes) or re.search(r"\b(?:la|las|una|dos|nueva|futura|de|en|y|a)\s+$", antes, re.I):
         return not _VERBO_TRAS_SE.match(sin_acentos(despues))
     return not antes.strip()
 
@@ -202,6 +210,8 @@ def oracion(s: str | None, propios: list[str] | tuple[str, ...] = ()) -> str:
     t = re.sub(r"([“«\"])([^“”«»\"]{3,110})([”»\"])", lambda m: m.group(1) + capitalizar(m.group(2).upper()) + m.group(3), t)
     t = re.sub(r"\bSE ((?:(?!que\b|y\b|e\b|o\b|de\b|del\b|en\b|a\b|con\b|mediante\b|hasta\b|asociada|existente|elevadora|colectora|denominada|reductora)"
                r"[^\W\d_]+ ?){1,3})", lambda m: "SE " + capitalizar(m.group(1).upper()) + (" " if m.group(1).endswith(" ") else ""), t)
+    t = re.sub(r"\b((?:hidro|termo|carbo|geotermo)eléctrica) (?!que\b|con\b|para\b|existente|del?\b|en\b)([a-záéíóúñü]{4,})",
+               lambda m: f"{m.group(1)} {m.group(2).capitalize()}", t)
     for nombre in sorted({n for n in (*propios, *_PROPIOS) if n and len(n) > 3}, key=len, reverse=True):
         t = _con_mayusculas(t, nombre)
     return t
@@ -215,6 +225,7 @@ def _con_mayusculas(t: str, nombre: str) -> str:
     while (i := llano.find(buscado, desde)) >= 0:
         fin = i + len(buscado)
         suelto = not llano[i - 1:i].isalnum() and not llano[fin:fin + 1].isalnum()
-        trozos.append(t[desde:i] + (capitalizar(t[i:fin].upper()) if suelto else t[i:fin]))
+        bien = capitalizar(t[i:fin].upper()) if nombre.isupper() else nombre
+        trozos.append(t[desde:i] + (bien if suelto else t[i:fin]))
         desde = fin
     return "".join(trozos) + t[desde:]

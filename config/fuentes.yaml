@@ -51,7 +51,7 @@ semarnat:
   id: semarnat_gaceta
   nombre: SEMARNAT · Gaceta Ecológica
   inicio: {anio: 2026, numero: 62}   # una gaceta que ya existe: de ahí se avanza y se completa el año hacia atrás
-  historial_por_corrida: 12
+  historial_por_corrida: 70          # la primera vez lee el año completo (unos cuatro minutos)
 
 noticias:
   ventana_dias: 4                # cada corrida guarda lo publicado en los últimos N días
