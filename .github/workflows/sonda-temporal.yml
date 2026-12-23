@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -q -r requirements-recolector.txt
-      - run: python scripts/sonda_temporal.py
+      - run: python scripts/sonda_temporal.py B3U9Hv4h1-rsIISRNSR_Rw ghMKNnRz3ulv3OxooyKuJQ
       - uses: actions/upload-artifact@v4
         if: always()
         with:
