@@ -30,8 +30,9 @@ def fixture(nombre: str) -> bytes:
 
 
 class Respuesta:
-    def __init__(self, contenido: bytes):
+    def __init__(self, contenido: bytes, cabeceras: dict | None = None):
         self.content = contenido
+        self.headers = cabeceras or {}
         self.status_code = 200
         self.encoding = "utf-8"
 
@@ -42,9 +43,18 @@ class Respuesta:
     def json(self):
         return json.loads(self.content)
 
+    def iter_content(self, n: int):
+        yield from (self.content[i:i + n] for i in range(0, len(self.content), n))
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return None
+
 
 class RedFalsa:
-    """Responde según una tabla URL → bytes | Exception | callable(url).
+    """Responde según una tabla URL → bytes | Respuesta | Exception | callable(url).
 
     Los formularios (POST) se responden con `post`: URL → callable(datos)."""
 
@@ -62,7 +72,7 @@ class RedFalsa:
         if callable(r):
             r = r(dict(data or {}))
         if r is None:
-            raise ErrorRed(f"HTTP 404 en {url}")
+            raise ErrorRed(f"HTTP 404 en {url}", 404)
         if isinstance(r, Exception):
             raise r
         if isinstance(r, str):
@@ -76,9 +86,11 @@ class RedFalsa:
         if callable(r):
             r = r(url)
         if r is None:
-            raise ErrorRed(f"HTTP 404 en {url}")
+            raise ErrorRed(f"HTTP 404 en {url}", 404)
         if isinstance(r, Exception):
             raise r
+        if isinstance(r, Respuesta):
+            return r
         if isinstance(r, str):
             r = r.encode("utf-8")
         return Respuesta(r)
@@ -161,6 +173,56 @@ def tabla_vigilancia() -> dict:
     }
 
 
+# --- CNE, CFE (SCOEE) y SEMARNAT ---
+
+URL_SCOEE = "https://scoee.cfe.mx/Portal/"
+CFG_CNE = {"id": "cne", "nombre": "CNE", "desde": "2026-11-01", "paginas_iniciales": 1, "espera": 0}
+CFG_CFE = {"id": "cfe_scoee", "nombre": "CFE · SCOEE", "url": URL_SCOEE, "espera": 0}
+CFG_SEMARNAT = {"id": "semarnat_gaceta", "nombre": "SEMARNAT · Gaceta Ecológica", "espera": 0,
+                "inicio": {"anio": 2026, "numero": 62}, "historial_por_corrida": 3}
+
+
+def tabla_oficiales() -> dict:
+    """gob.mx/cne, datos.gob.mx, la portada del SCOEE y una gaceta: recortes de páginas reales."""
+    from mxenergy.fuentes.cne import DATOS_ABIERTOS, leer_listado, leer_pdfs
+    from mxenergy.fuentes.semarnat import url_gaceta
+
+    tabla = {"https://www.gob.mx/cne/archivo/documentos?page=1": fixture("cne_documentos.js"),
+             "https://www.gob.mx/cne/archivo/prensa?page=1": fixture("cne_prensa.js"),
+             DATOS_ABIERTOS: fixture("cne_datos_abiertos.html"), URL_SCOEE: fixture("cfe_portal.html"),
+             url_gaceta(62, 2026): fixture("semarnat_gaceta.pdf")}
+    for nombre in ("cne_documentos.js", "cne_prensa.js"):
+        for f in leer_listado(fixture(nombre).decode("utf-8")):
+            tabla[f["url"]] = b"<html><body></body></html>"
+    comunicado = next(f["url"] for f in leer_listado(fixture("cne_prensa.js").decode("utf-8")) if "seis permisos" in f["titulo"])
+    tabla[comunicado] = fixture("cne_comunicado.html")
+    tabla["https://www.gob.mx/cne/documentos/sesion-del-mes-de-diciembre-de-2026"] = fixture("cne_sesion_del_mes.html")
+    for pdf in leer_pdfs(fixture("cne_sesion_del_mes.html").decode("utf-8")):
+        tabla[pdf["url"]] = fixture("cne_sesion_ordinaria.pdf" if "_Ordinaria" in pdf["url"] else "cne_sesion_extraordinaria.pdf")
+    # Las actas de un mes, con el día en que se subió cada una (así lo dice su servidor).
+    tabla["https://www.gob.mx/cne/documentos/acta-de-las-sesiones-del-mes-de-junio-de-2026"] = fixture("cne_actas_del_mes.html")
+    subidas = ("Fri, 03 Jul 2026 20:15:52 GMT", "Wed, 08 Jul 2026 20:50:00 GMT", "Wed, 25 Nov 2026 02:15:45 GMT", "Fri, 23 Oct 2026 23:53:56 GMT")
+    for pdf, cuando in zip(leer_pdfs(fixture("cne_actas_del_mes.html").decode("utf-8")), subidas, strict=True):
+        tabla[pdf["url"]] = Respuesta(b"%PDF-1.7", {"Last-Modified": cuando})
+    return tabla
+
+
+def post_oficiales(lista: list[dict] | None = None, fichas: dict | None = None) -> dict:
+    """La búsqueda del SCOEE y sus fichas; `lista` y `fichas` (número → html) cambian las de los recortes."""
+    filas = lista if lista is not None else json.loads(fixture("cfe_lista.json"))
+    numeros = {str(f["Id"]): f["Numero"].strip() for f in filas}
+
+    def ficha(datos: dict) -> bytes:
+        numero = numeros[datos["id"]]
+        if fichas and numero in fichas:
+            return fichas[numero].encode("utf-8")
+        ruta = FIX / f"cfe_ficha_{numero[5:9]}.html"
+        base = ruta if ruta.exists() and numero.endswith("2026") else FIX / "cfe_ficha_0040.html"
+        return base.read_text(encoding="utf-8").replace("COEE-0040-2026", numero).encode("utf-8")
+
+    return {f"{URL_SCOEE}Procedure/getProcBusqueda": lambda d: json.dumps(filas), f"{URL_SCOEE}Procedure/Details": ficha}
+
+
 VIGILANCIA_PRUEBA = {
     "ventana_dias": 4, "ventana_inicial_dias": 30,
     "fuentes": [
@@ -197,6 +259,7 @@ CONFIG_PRUEBA = {
     ]},
     "cenace": {"activa": True, "id": "cenace_sim", "url": URL_CENACE, "ventana_dias": 60,
                "ventana_inicial_dias": 3650},
+    "cne": CFG_CNE, "cfe": CFG_CFE, "semarnat": CFG_SEMARNAT,
     "vigilancia": VIGILANCIA_PRUEBA,
     "alertas": {"dof": 2},
 }
@@ -221,8 +284,8 @@ def vigilancia() -> Vigilancia:
 
 @pytest.fixture
 def red() -> RedFalsa:
-    return RedFalsa({**tabla_sidof(), **tabla_noticias(), **tabla_vigilancia()},
-                    post={URL_PRECIOS: semana_csiq})
+    return RedFalsa({**tabla_sidof(), **tabla_noticias(), **tabla_vigilancia(), **tabla_oficiales()},
+                    post={URL_PRECIOS: semana_csiq, **post_oficiales()})
 
 
 def contexto(reglas: Reglas, red, existentes=None, estado=None, hoy: date = HOY,

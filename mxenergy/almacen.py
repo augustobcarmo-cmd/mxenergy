@@ -1,10 +1,11 @@
 """Almacén de la rama `datos`: publicaciones, estado, registro de corridas y logs.
 
 Estructura de la carpeta:
-    items.parquet        todas las publicaciones (DOF y noticias)
+    items.parquet        todas las publicaciones (DOF, CENACE, CNE, CFE, SEMARNAT y noticias)
     meta.json            resumen ligero para la app (última actualización, totales)
     estado.json          salud de cada fuente y cobertura del DOF por día
     cache.json           fechas ya leídas de Energía Estratégica y MBN
+    oficiales.json       qué se leyó ya de la CNE, la CFE (SCOEE) y la SEMARNAT
     ejecuciones.jsonl    una línea por corrida (las últimas 1,000)
     logs/                log completo de las últimas corridas
 """

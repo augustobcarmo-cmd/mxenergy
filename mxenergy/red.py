@@ -22,7 +22,11 @@ CABECERAS = {"User-Agent": UA, "Accept-Language": "es-MX,es;q=0.9,en;q=0.6"}
 
 
 class ErrorRed(RuntimeError):
-    pass
+    """`codigo` es el estado HTTP; None si no hubo respuesta."""
+
+    def __init__(self, mensaje: str, codigo: int | None = None):
+        super().__init__(mensaje)
+        self.codigo = codigo
 
 
 class Red:
@@ -51,7 +55,8 @@ class Red:
             self._local.s = s
         return s
 
-    def get(self, url: str, verify: bool = True, **kw) -> requests.Response:
+    def get(self, url: str, verify: bool | str = True, respaldo: bool = True, **kw) -> requests.Response:
+        """`respaldo=False`: si el sitio responde 403 o 503 no se insiste como navegador."""
         with self._lock:
             self.peticiones += 1
         try:
@@ -59,15 +64,15 @@ class Red:
         except requests.RequestException as e:
             self._local.s = None  # sesión nueva tras una falla de conexión
             raise ErrorRed(f"{type(e).__name__}: {e}") from e
-        if r.status_code in (403, 503):
+        if respaldo and r.status_code in (403, 503):
             alterna = self._como_navegador(url, verify)
             if alterna is not None:
                 return alterna
         if r.status_code >= 400:
-            raise ErrorRed(f"HTTP {r.status_code} en {url}")
+            raise ErrorRed(f"HTTP {r.status_code} en {url}", r.status_code)
         return r
 
-    def post(self, url: str, data: dict | None = None, **kw) -> requests.Response:
+    def post(self, url: str, data: dict | None = None, respaldo: bool = True, **kw) -> requests.Response:
         """Envía un formulario (sin reintentos automáticos: quien llama decide)."""
         with self._lock:
             self.peticiones += 1
@@ -76,12 +81,12 @@ class Red:
         except requests.RequestException as e:
             self._local.s = None
             raise ErrorRed(f"{type(e).__name__}: {e}") from e
-        if r.status_code in (403, 503):
+        if respaldo and r.status_code in (403, 503):
             alterna = self._como_navegador(url, True, data=data)
             if alterna is not None:
                 return alterna
         if r.status_code >= 400:
-            raise ErrorRed(f"HTTP {r.status_code} en {url}")
+            raise ErrorRed(f"HTTP {r.status_code} en {url}", r.status_code)
         return r
 
     def _como_navegador(self, url: str, verify: bool, data: dict | None = None):

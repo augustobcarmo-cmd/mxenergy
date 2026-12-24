@@ -10,8 +10,9 @@ from mxenergy.reglas import Clasificacion
 # solo un extracto (`resumen`) y las coincidencias halladas en el cuerpo, que
 # bastan para reclasificar cuando cambian las reglas.
 COLUMNAS = [
-    "id",            # dof:<codNota> | n:<sha1(url)> | cot:<símbolo>:<fecha> | cenace:<sha1>
-    "tipo",          # dof | cenace (avisos del SIM) | noticia | vigilancia (grupo Canadian Solar…)
+    "id",            # dof:<codNota> | n:<sha1(url)> | cot:<símbolo>:<fecha> | cenace:<sha1> | cne:… | cfe:… | semarnat:…
+    "tipo",          # dof | cenace (avisos del SIM) | cne | cfe (SCOEE) | semarnat (Gaceta Ecológica) | noticia
+                     # | vigilancia (grupo Canadian Solar…)
     "fuente_id",     # dof, energia_estrategica, rss…
     "fuente",        # nombre para mostrar
     "titulo",
@@ -23,7 +24,7 @@ COLUMNAS = [
     "sigla",         # DOF: sigla de la dependencia
     "poder",         # DOF: PE, PL, PJ, OA, OD, EPEM, AV…
     "edicion",       # DOF: MAT, VES, EXT
-    "tipo_doc",      # DOF: DECRETO, ACUERDO, EDICTO…
+    "tipo_doc",      # DOF: DECRETO, ACUERDO, EDICTO… · CNE: trámite · CFE: qué cambió · SEMARNAT: ingreso, resolutivo…
     "pagina",        # DOF: página de la edición
     "region",        # noticias: México | Internacional
     "etiquetas",     # noticias: etiquetas de la fuente
@@ -40,6 +41,7 @@ COLUMNAS = [
     "vigilancia",    # etiquetas: grupo, competencia, oficial, cotizacion, modulos, baterias, comercio
     "alerta",        # alarma | atencion | vacío
     "alerta_motivo", # término o movimiento que la disparó
+    "datos",         # CNE, CFE y SEMARNAT: JSON con los campos del documento (clave de la MIA, permiso, empresa, procedimiento…)
 ]
 
 SEP_MOTIVOS = " · "

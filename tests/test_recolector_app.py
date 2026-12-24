@@ -1,4 +1,6 @@
+import json
 import sqlite3
+from datetime import timedelta
 
 import yaml
 from conftest import HOY, RAIZ, RedFalsa
@@ -45,6 +47,55 @@ def test_fuente_caida_suma_fallas_y_alerta(tmp_path, config):
     assert s["fallas_seguidas"] == 2 and "caído" in s["ultimo_error"]["mensaje"]
 
 
+def renumerar(red: RedFalsa, sumar: int, quitar: int | None = None) -> None:
+    """El DOF vuelve a publicar la edición matutina del 23-11-2026 con otros números de nota."""
+    base = "https://sidof.segob.gob.mx/dof/sidof/notas"
+    dia = json.loads(red.tabla[f"{base}/23-11-2026"])
+    for n in dia["NotasMatutinas"]:
+        red.tabla[f"{base}/nota/{n['codNota'] + sumar}"] = red.tabla.get(f"{base}/nota/{n['codNota']}", b"{}")
+        n["codNota"] += sumar
+    dia["NotasMatutinas"] = [n for n in dia["NotasMatutinas"] if n["codNota"] != quitar]
+    red.tabla[f"{base}/23-11-2026"] = json.dumps(dia).encode()
+
+
+def test_el_dof_que_se_publica_de_nuevo_no_queda_repetido(tmp_path, config, red):
+    """El 22-12-2026 el DOF cambió los números de toda la edición: cada nota salía dos veces."""
+    datos = tmp_path / "datos"
+    correr(datos, usar_navegador=False, hoy=HOY, config=config, red=red)
+    del_dof = lambda: {k: v for k, v in Almacen(datos).items().items() if v["tipo"] == "dof"}  # noqa: E731
+    antes = del_dof()
+    renumerar(red, 300)
+    r = correr(datos, usar_navegador=False, hoy=HOY, config=config, red=red)
+    ahora = del_dof()
+    assert r["cambios"] and r["registro"]["retirados"] == 7 and len(ahora) == len(antes) == 8
+    assert "dof:5804904" in ahora and "dof:5804604" not in ahora and "dof:9000001" in ahora      # la vespertina no cambió
+    assert sorted(v["titulo"] for v in ahora.values()) == sorted(v["titulo"] for v in antes.values())
+    assert "7 notas publicadas de nuevo con otro número" in (datos / "logs" / "ultima.log").read_text(encoding="utf-8")
+    assert not correr(datos, usar_navegador=False, hoy=HOY, config=config, red=red)["cambios"]
+
+
+def test_el_dof_repetido_de_un_dia_ya_cerrado_se_limpia_solo(tmp_path, config, red):
+    datos, despues = tmp_path / "datos", HOY + timedelta(days=20)                # fuera de los días que se revisan siempre
+    correr(datos, usar_navegador=False, hoy=HOY, config=config, red=red)
+    alm = Almacen(datos)
+    items = alm.items()
+    vieja = items["dof:5804604"]
+    alm.guardar_items({**items, "dof:5804504": {**vieja, "id": "dof:5804504"}})
+    correr(datos, usar_navegador=False, hoy=despues, config=config, red=red)
+    assert set(alm.items()) >= {"dof:5804604"} and "dof:5804504" not in alm.items()
+
+    # Una nota que el índice deja de traer sin volver a publicarla se conserva, y no se vuelve a preguntar por ella en cada corrida.
+    renumerar(red, 0, quitar=5804603)
+    estado = alm.leer_json("estado.json")
+    estado["dof_dias"]["2026-11-23"]["notas"] = 7
+    alm.escribir_json("estado.json", estado)
+    correr(datos, usar_navegador=False, hoy=despues, config=config, red=red)
+    assert "dof:5804603" in alm.items() and alm.leer_json("estado.json")["dof_dias"]["2026-11-23"]["fuera_del_indice"] == 1
+    red.pedidas.clear()
+    correr(datos, usar_navegador=False, hoy=despues, config=config, red=red)
+    assert not [u for u in red.pedidas if u.endswith("/notas/23-11-2026")]
+
+
 def test_reglas_nuevas_reclasifican_el_historial(tmp_path, config, red):
     datos = tmp_path / "datos"
     correr(datos, usar_navegador=False, hoy=HOY, config=config, red=red)
@@ -55,7 +106,8 @@ def test_reglas_nuevas_reclasifican_el_historial(tmp_path, config, red):
     r = correr(datos, usar_navegador=False, hoy=HOY, config=config, red=red, reglas_ruta=ruta)
     assert r["registro"]["reclasificados"] > 0
     items = Almacen(datos).items()
-    assert not any(i["prioridad"] == "alta" for i in items.values())
+    # En la CNE, la CFE y la SEMARNAT la prioridad la fija el tipo de documento, no el puntaje.
+    assert not any(i["prioridad"] == "alta" for i in items.values() if i["tipo"] not in ("cne", "cfe", "semarnat"))
     # la fracción hallada en el texto sigue contando sin volver a bajarlo
     assert "industria" in items["dof:5804604"]["categorias"]
 
