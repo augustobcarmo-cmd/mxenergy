@@ -353,6 +353,7 @@ def test_sesiones_de_la_cne(reglas):
     migra = titulos["Migración de permiso: Arroyo Viento del Norte, S. de R.L. de C.V. (E/2107/GEN/2018)"]
     assert oficial.datos_de(migra) == {"sesion": "23ª Sesión Ordinaria", "fecha_oficial": "2026-12-15", "tema": "V.1",
                                        "empresa": "Arroyo Viento del Norte, S. de R.L. de C.V.", "permisos": ["E/2107/GEN/2018"]}
+    assert migra["etiquetas"] == "Orden del día de la 23ª Sesión Ordinaria del 15 dic 2026 · E/2107/GEN/2018"      # que se vea que apenas se pidió
     revoca = titulos["Revocación de permiso: Termo WTE, S.A. de C.V. (E/2003/GEN/2017)"]      # está en verificación, no en electricidad
     assert revoca["prioridad"] == "alta"
     assert any("(Segunda Convocatoria)" in t for t in titulos)

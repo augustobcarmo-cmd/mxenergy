@@ -427,7 +427,7 @@ class FuenteCNE(Fuente):
             item = oficial.nuevo(
                 "cne", f"{orden['fecha']:%Y%m%d}{orden['clase'][0].lower()}:{huella}", titulo=ficha["titulo"], url=f"{url}#page={t['pagina']}",
                 fecha=visible, resumen=recortar(resumen, 1200), dependencia=DEPENDENCIA, sigla="CNE", fuente_id=self.id, fuente=self.nombre,
-                tipo_doc=tramite or "Otro tema", etiquetas=" · ".join([sesion, *ficha["permisos"]]),
+                tipo_doc=tramite or "Otro tema", etiquetas=" · ".join([f"Orden del día de la {sesion}", *ficha["permisos"]]),
                 datos={"sesion": orden["sesion"], "fecha_oficial": orden["fecha"].isoformat(), "tema": t["tema"], "empresa": ficha["empresa"],
                        "central": ficha["central"], "permisos": ficha["permisos"]})
             items.append(modelo.aplicar(item, oficial.clasificar(item, ctx.reglas)))
