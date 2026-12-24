@@ -3,9 +3,9 @@
 Se lee en **Inteligencia MX**, la plataforma única del proyecto (acceso con invitación), que toma de aquí las reglas y los datos.
 La app de Streamlit (`app.py`) es la versión anterior y se va a apagar; el recolector y la rama `datos` siguen.
 
-Lo que publican el **Diario Oficial de la Federación** y la prensa especializada del sector energético,
-filtrado para el desarrollo de proyectos eléctricos y de almacenamiento en México, más la **vigilancia del
-grupo Canadian Solar** (Canadian Solar, CSI Solar, Recurrent Energy, e-STORAGE), de sus competidores y del
+Lo que publican el **Diario Oficial de la Federación**, el **CENACE**, la **CNE**, la **CFE** y la **SEMARNAT**,
+y la prensa especializada del sector energético, filtrado para el desarrollo de proyectos eléctricos y de
+almacenamiento en México, más la **vigilancia del grupo Canadian Solar** (Canadian Solar, CSI Solar, Recurrent Energy, e-STORAGE), de sus competidores y del
 mercado de módulos y baterías, con avisos por correo. Sin IA y sin costo de API: el filtro son reglas
 legibles en [`config/reglas.yaml`](config/reglas.yaml) y [`config/vigilancia.yaml`](config/vigilancia.yaml).
 
@@ -20,6 +20,13 @@ viernes a domingo**. La edición en curso se va llenando a lo largo del día.
   «Todas las publicaciones del DOF».
 - **🏛️ CENACE · avisos del SIM** — el buzón de notificaciones del Área Pública del SIM (convocatorias y avisos al
   mercado, ≈1 al mes, que casi nunca pasan por el DOF), debajo del DOF; si no hubo ninguno, una línea con el último.
+- **CNE** — los asuntos de electricidad del orden del día de cada sesión de su Comité Técnico (permisos de generación,
+  modificaciones, terminaciones, centros de carga, tarifas y regulación), las actas de esas sesiones, los comunicados y el
+  aviso de cada lista nueva de permisos otorgados. El orden del día dice qué se pide, no qué se resuelve.
+- **CFE** — todos los procedimientos del portal SCOEE («COEE-0040-2026»): cuándo se abren, documentos, cambios de fecha,
+  propuestas, fallo y conclusión. Una publicación por procedimiento y día.
+- **SEMARNAT** — de la Gaceta Ecológica (sale los jueves), los proyectos de energía que ingresan a evaluación de impacto
+  ambiental, los que se resuelven, las consultas y las reuniones públicas, con el estudio y el resolutivo cuando se publican.
 - **⚡ Energía Estratégica** — la fuente principal: su sección México y los listados de portada,
   almacenamiento, fotovoltaica y eólica, separados en México y región.
 - **📰 Otras fuentes** — Global Energy, Mexico Business News, PV Magazine México, Energía a Debate,
@@ -62,24 +69,29 @@ GitHub Action «Recolectar»  ──►  rama datos (items.parquet, estado, logs
 |---|---|
 | Recolector | `mxenergy/recolector.py`, fuentes en `mxenergy/fuentes/` |
 | DOF | API del SIDOF (`sidof.segob.gob.mx`); si falla un día, el índice clásico de dof.gob.mx |
+| CNE | `mxenergy/fuentes/cne.py`: páginas de gob.mx/cne. El registro de permisos de cne.gob.mx pide una comprobación contra robots: no se usa |
+| CFE | `mxenergy/fuentes/cfe.py`: el portal SCOEE. Su cortafuegos rechaza de vez en cuando; se completa en la corrida siguiente |
+| SEMARNAT | `mxenergy/fuentes/semarnat.py`: la gaceta en PDF, por su número, y los documentos de cada trámite en el SINAT |
 | Energía Estratégica | listados con Chromium sin ventana (Playwright); cada nota se lee del HTML del servidor |
 | Reglas del filtro | `config/reglas.yaml` (motor en `mxenergy/reglas.py`) |
 | Vigilancia del grupo | `config/vigilancia.yaml` (motor en `mxenergy/vigilancia.py`; avisos en `mxenergy/avisos.py`) |
 | Cotización y Google Noticias | `mxenergy/fuentes/cotizaciones.py`, `mxenergy/fuentes/google_noticias.py` |
 | Fuentes | `config/fuentes.yaml` |
 | App | `app.py` (+ `mxenergy/vista.py`) |
-| Datos | rama [`datos`](../../tree/datos): `items.parquet`, `estado.json`, `cotizaciones.json`, `avisos.json`, `ejecuciones.jsonl`, `logs/` |
+| Datos | rama [`datos`](../../tree/datos): `items.parquet`, `estado.json`, `oficiales.json`, `cotizaciones.json`, `avisos.json`, `ejecuciones.jsonl`, `logs/` |
 
 **Nada se pierde en silencio.** Cada corrida deja su log completo en `logs/` de la rama `datos` y una línea
 en `ejecuciones.jsonl`; la pestaña *Estado* de la app muestra la salud de cada fuente y qué días del DOF
-están completos. Si el DOF falla dos corridas seguidas (o Energía Estratégica tres), la corrida sale en rojo
-y GitHub manda un correo. El recolector completa solo los días del DOF que falten desde
-`inicio_historial`.
+están completos. Si el DOF falla dos corridas seguidas (o Energía Estratégica, la CNE o la SEMARNAT tres, o la CFE
+diez), la corrida sale en rojo y GitHub manda un correo. El recolector completa solo los días del DOF que falten desde
+`inicio_historial`. Una gaceta o un orden del día que no se puede leer se anuncia completo, para abrirlo a mano. Cada
+portal tiene unos minutos por corrida: si va lento, lo que falta se lee en la siguiente y los demás no esperan.
 
 ## Cómo mejorarla
 
 - **Algo importante no aparece o sobra algo** → editar [`config/reglas.yaml`](config/reglas.yaml) (términos
   por categoría, dependencias, exclusiones). Al guardar en `main`, una corrida reclasifica todo el historial.
+- **La prioridad de un tipo de documento de la CNE, la CFE o la SEMARNAT** → el bloque `oficiales` del mismo archivo.
 - **Otro competidor, otra empresa del grupo o una alarma nueva** → [`config/vigilancia.yaml`](config/vigilancia.yaml)
   (también quién recibe los avisos y los umbrales de la acción).
 - **Agregar o apagar una fuente** → [`config/fuentes.yaml`](config/fuentes.yaml).
