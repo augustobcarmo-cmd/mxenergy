@@ -308,8 +308,10 @@ def leer_reuniones(renglones: list[tuple[int, str]]) -> list[dict]:
         return []
     m = _CELEBRA.search(t)
     cambia = re.search(r"SE REPROGRAMA|SE CANCELA|SE DIFIERE|SE SUSPENDE|SE POSPONE", t, re.I)
-    return [{"pagina": renglones[0][0], **r, "dia": _dia_largo(*m.groups()[:3]) if m else None, "sede": (m.group(4) or "") if m else "",
-             "cambio": cambia.group(0).lower() if cambia else ""}]
+    cambio = cambia.group(0).lower() if cambia else ""
+    if cambio in ("se cancela", "se suspende"):
+        m = None                                              # la fecha que diga es la de la reunión que ya no se hace
+    return [{"pagina": renglones[0][0], **r, "dia": _dia_largo(*m.groups()[:3]) if m else None, "sede": (m.group(4) or "") if m else "", "cambio": cambio}]
 
 
 # --- de la gaceta a la publicación ----------------------------------------------------
@@ -575,5 +577,5 @@ class FuenteSEMARNAT(Fuente):
             datos={"clave": p["clave"], "proyecto": nombre, "empresa": promovente, "municipio": capitalizar(p["municipio"]),
                    "estado": capitalizar(p["entidad"]), "lugar": p["lugar"], "gaceta": g["nombre"],
                    "fecha_oficial": g["fecha"].isoformat() if g["fecha"] else None, "ingreso": p.get("ingreso"),
-                   "resolucion": p.get("resolucion"), "vigencia": p.get("vigencia"), "desde": p.get("desde") or p.get("dia"), "hasta": p.get("hasta") or p.get("dia")})
+                   "resolucion": p.get("resolucion"), "vigencia": p.get("vigencia"), "desde": p.get("desde"), "hasta": p.get("hasta"), "dia": p.get("dia")})
         return modelo.aplicar(item, oficial.clasificar(item, ctx.reglas))

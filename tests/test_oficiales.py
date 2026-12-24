@@ -12,7 +12,7 @@ from mxenergy.almacen import Almacen
 from mxenergy.fuentes import oficial
 from mxenergy.fuentes.cfe import (FuenteCFE, adjudicatario, leer_ficha, leer_lista, lista_documentos, nombre_procedimiento)
 from mxenergy.fuentes.cne import DATOS_ABIERTOS, FuenteCNE, leer_articulo, leer_listado, leer_listas, leer_orden, leer_pdfs, paginas_pdf
-from mxenergy.fuentes.semarnat import FuenteSEMARNAT, leer_consulta, leer_gaceta, nombre_proyecto, url_documento, url_gaceta
+from mxenergy.fuentes.semarnat import FuenteSEMARNAT, leer_consulta, leer_gaceta, leer_reuniones, nombre_proyecto, url_documento, url_gaceta
 from mxenergy.recolector import correr, reclasificar
 from mxenergy.red import ErrorRed
 from mxenergy.texto import capitalizar, empresa, oracion
@@ -167,6 +167,11 @@ def test_reunion_publica_de_informacion(reglas):
     item, = fuente._items(ctx, g, True)
     assert item["tipo_doc"] == "Reunión pública" and item["prioridad"] == "alta" and item["fecha"] == "2026-08-25"
     assert "Se hace el 1 sep 2026 en Centro de Convenciones de La Paz" in item["resumen"]
+    datos = oficial.datos_de(item)
+    assert datos["dia"] == "2026-09-01" and not {"desde", "hasta"} & set(datos)       # no es el plazo de la consulta: el sitio los distingue por esto
+    # Si se cancela, la fecha que trae el aviso es la de la reunión que ya no se hace.
+    aviso = [(1, "REUNIÓN PÚBLICA DE INFORMACIÓN DEL PROYECTO “X-1 SOLAR” QUE SE LLEVARÁ A CABO EL DÍA 8 DE SEPTIEMBRE DE 2026")]
+    assert [(r["dia"], r["cambio"]) for a in (aviso, [*aviso, (1, "SE CANCELA")]) for r in leer_reuniones(a)] == [("2026-09-08", ""), (None, "se cancela")]
     fuente.conocidas = set()
     assert fuente._items(ctx, g, True) == []
 
