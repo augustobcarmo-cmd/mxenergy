@@ -5,7 +5,7 @@ import re
 from datetime import date, datetime, timedelta
 
 import pytest
-from conftest import (CFG_CFE, CFG_CNE, CFG_SEMARNAT, URL_SCOEE, RedFalsa, contexto, fixture, post_oficiales, tabla_oficiales)
+from conftest import (CFG_CFE, CFG_CNE, CFG_SEMARNAT, URL_SCOEE, RedFalsa, Respuesta, contexto, fixture, post_oficiales, tabla_oficiales)
 
 from mxenergy import tiempo
 from mxenergy.almacen import Almacen
@@ -422,6 +422,31 @@ def test_la_pagina_del_mes_se_vuelve_a_abrir(reglas):
     assert nuevos and {oficial.datos_de(i)["fecha_oficial"] for i in nuevos} == {"2026-12-15"}
     assert {i["fecha"] for i in nuevos} == {"2026-12-23"}       # la sesión fue hace ocho días: entra en la síntesis que falta leer
     assert FuenteCNE(CFG_CNE).recolectar(ctx_dic(reglas, red, estado)) == []
+
+
+def test_la_primera_carga_de_la_cne_recorre_el_archivo(reglas):
+    """Hacia atrás hasta `desde`, aunque sean varias páginas; si una no abre, la corrida siguiente la recorre otra vez."""
+    red, estado, cfg = RedFalsa(tabla_oficiales()), {}, {**CFG_CNE, "desde": "2026-09-01", "paginas_iniciales": 12}
+    documentos, abril = "https://www.gob.mx/cne/archivo/documentos?page=", "/cne/documentos/acta-de-las-sesiones-del-mes-de-abril-de-2026"
+    red.tabla["https://www.gob.mx/cne/archivo/prensa?page=2"] = b""                # no hay más comunicados
+
+    def correr():
+        antes = len(red.pedidas)
+        items = FuenteCNE(cfg).recolectar(ctx_dic(reglas, red, estado))
+        return items, [u.removeprefix(documentos) for u in red.pedidas[antes:] if u.startswith(documentos)]
+
+    items, hojas = correr()
+    assert items and hojas == ["1", "2"] and not estado["oficiales"]["cne"]["historial_completo"]
+    ficha = '<article><time date=\\"{} 10:00:00\\"><\\/time><h2>{}<\\/h2><a class=\\"small-link\\" href=\\"{}\\">Continuar leyendo<\\/a><\\/article>'
+    red.tabla[documentos + "2"] = (ficha.format("2026-09-02", "Acta de las sesiones del mes de Abril de 2026", abril)
+                                   + ficha.format("2026-08-20", "Calendario de días inhábiles", "/cne/documentos/calendario"))
+    pdf = "https://www.gob.mx/cms/uploads/attachment/file/1/CNE-ACT-4.SE-2026.pdf"
+    red.tabla["https://www.gob.mx" + abril] = f'<a href="{pdf}">4SE</a>'
+    red.tabla[pdf] = Respuesta(b"%PDF-1.7", {"Last-Modified": "Wed, 15 Jul 2026 20:15:52 GMT"})
+    items, hojas = correr()
+    assert [(i["titulo"][-32:], i["fecha"]) for i in items] == [("4ª Sesión Extraordinaria de 2026", "2026-07-15")] and hojas == ["1", "2"]
+    assert estado["oficiales"]["cne"]["historial_completo"]
+    assert correr() == ([], ["1"])
 
 
 def test_una_pagina_caida_no_tumba_a_la_cne(reglas):

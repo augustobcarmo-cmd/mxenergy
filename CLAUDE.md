@@ -23,7 +23,7 @@
   `mxenergy/vista.py`, `tiempo.py`, `texto.py`, `reglas.py` y `vigilancia.py` no deben importar nada pesado.
 - Pruebas sin red: `python -m pytest` (fixtures en `tests/fixtures`, red simulada en `tests/conftest.py`).
   Toda función nueva de una fuente lleva su prueba con un fixture real recortado.
-- La recolección real corre en GitHub Actions. El entorno de Claude llega a algunos sitios y a otros no (SCOEE le
+- La recolección real corre en GitHub Actions. El entorno de Claude llega a algunos sitios y a otros no (el SCOEE a veces le
   responde 403). Para validar un cambio de fuentes sin tocar los datos: en la rama, una Action temporal que corra
   `recolector.correr` sobre una copia de la rama `datos` y deje el resultado como artefacto; se borra antes de unir. Ya en
   `main`: corrida automática → revisar `logs/ultima.log` de la rama `datos`.

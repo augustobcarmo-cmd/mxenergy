@@ -232,7 +232,7 @@ class FuenteCNE(Fuente):
         self.documentos = self.cfg.get("documentos", f"{SITIO}/cne/archivo/documentos")
         self.prensa = self.cfg.get("prensa", f"{SITIO}/cne/archivo/prensa")
         self.listas = self.cfg.get("listas_de_permisos", DATOS_ABIERTOS)
-        self.paginas_iniciales = int(self.cfg.get("paginas_iniciales", 4))
+        self.paginas_iniciales = int(self.cfg.get("paginas_iniciales", 12))
         self.desde = str(self.cfg.get("desde", "2026-01-01"))
 
     # --- corrida ---
@@ -289,9 +289,17 @@ class FuenteCNE(Fuente):
         return resultado
 
     def _fichas(self, ctx: Contexto, archivo: str) -> list[dict]:
+        """La primera carga recorre el archivo hacia atrás hasta `desde`; después basta su primera página."""
         fichas: list[dict] = []
         for n in range(1, (self.paginas_iniciales if self.primera else 1) + 1):
-            pagina = leer_listado(self._texto(ctx, f"{archivo}?page={n}"))
+            try:
+                pagina = leer_listado(self._texto(ctx, f"{archivo}?page={n}"))
+            except ErrorRed as e:
+                self.cortada = True                               # la primera carga sigue abierta: se vuelve a recorrer
+                if n == 1:
+                    raise
+                self.avisos.append(f"No abrió la página {n} de {archivo}: {e}"[:300])
+                break
             if not pagina and n == 1:
                 raise RuntimeError(f"{archivo} no trajo publicaciones (¿cambió la página?)")
             fichas += pagina

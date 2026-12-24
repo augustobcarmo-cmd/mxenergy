@@ -11,8 +11,8 @@ los procedimientos nuevos, los que cambiaron y los que siguen vivos. De ahí sal
 publicación por procedimiento y día: qué se publicó, qué cambió y qué sigue.
 
 El portal no envía su certificado intermedio (va en config/certificados) y no tiene
-robots.txt. Su cortafuegos a veces responde 403: no se insiste, la siguiente corrida
-retoma lo que falte.
+robots.txt. Su cortafuegos a veces responde 403 y su búsqueda a veces no contesta (dos
+minutos y un error 500): no se insiste, la siguiente corrida retoma lo que falte.
 """
 
 from __future__ import annotations

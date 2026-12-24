@@ -33,7 +33,7 @@ cne:
   id: cne
   nombre: CNE
   desde: 2026-01-01              # la primera corrida trae lo publicado desde aquí
-  paginas_iniciales: 4           # páginas de cada archivo en la primera corrida; después, solo la primera
+  paginas_iniciales: 12          # tope de páginas de cada archivo en la primera corrida (para al llegar a esa fecha); después, solo la primera
 
 cfe:
   # Portal de contratación de esquema especial de la CFE (SCOEE): esquemas mixtos,
