@@ -1,0 +1,70 @@
+[
+ {
+  "cuando": "2026-12-01T12:47:24-06:00",
+  "items": [
+   {
+    "alerta_motivo": "caída de 8.2 % en un día",
+    "fecha": "2026-11-30",
+    "fuente": "Cotización CSIQ (Nasdaq)",
+    "id": "cot:CSIQ:2026-11-30",
+    "titulo": "CSIQ cae 8.2 % en un día: cierra en $5.05 (antes $5.50) el 30/11/2026",
+    "url": "https://investors.canadiansolar.com/stock/historical-price-lookup"
+   },
+   {
+    "alerta_motivo": "caída de 14.9 % en un día",
+    "fecha": "2026-11-24",
+    "fuente": "Cotización CSIQ (Nasdaq)",
+    "id": "cot:CSIQ:2026-11-24",
+    "titulo": "CSIQ cae 14.9 % en un día: cierra en $4.84 (antes $5.69) el 24/11/2026",
+    "url": "https://investors.canadiansolar.com/stock/historical-price-lookup"
+   }
+  ],
+  "prueba": false,
+  "titulo": "⚠️ Grupo Canadian Solar: CSIQ cae 8.2 % en un día: cierra en $5.05 (antes $5.50) el 30/11/2026 (+1)"
+ },
+ {
+  "cuando": "2026-12-03T22:10:34-06:00",
+  "items": [
+   {
+    "alerta_motivo": "caída de 19.5 % en un día",
+    "fecha": "2026-12-03",
+    "fuente": "Cotización CSIQ (Nasdaq)",
+    "id": "cot:CSIQ:2026-12-03",
+    "titulo": "CSIQ cae 19.5 % en un día: cierra en $4.42 (antes $5.49) el 3/12/2026",
+    "url": "https://investors.canadiansolar.com/stock/historical-price-lookup"
+   }
+  ],
+  "prueba": false,
+  "titulo": "⚠️ Grupo Canadian Solar: CSIQ cae 19.5 % en un día: cierra en $4.42 (antes $5.49) el 3/12/2026"
+ },
+ {
+  "cuando": "2026-12-04T22:23:09-06:00",
+  "items": [
+   {
+    "alerta_motivo": "caída de 10.9 % en un día",
+    "fecha": "2026-12-04",
+    "fuente": "Cotización CSIQ (Nasdaq)",
+    "id": "cot:CSIQ:2026-12-04",
+    "titulo": "CSIQ cae 10.9 % en un día: cierra en $3.94 (antes $4.42) el 4/12/2026",
+    "url": "https://investors.canadiansolar.com/stock/historical-price-lookup"
+   }
+  ],
+  "prueba": false,
+  "titulo": "⚠️ Grupo Canadian Solar: CSIQ cae 10.9 % en un día: cierra en $3.94 (antes $4.42) el 4/12/2026"
+ },
+ {
+  "cuando": "2026-12-07T22:28:27-06:00",
+  "items": [
+   {
+    "alerta_motivo": "caída de 11.2 % en un día",
+    "fecha": "2026-12-07",
+    "fuente": "Cotización CSIQ (Nasdaq)",
+    "id": "cot:CSIQ:2026-12-07",
+    "titulo": "CSIQ cae 11.2 % en un día: cierra en $3.50 (antes $3.94) el 7/12/2026",
+    "url": "https://investors.canadiansolar.com/stock/historical-price-lookup"
+   }
+  ],
+  "prueba": false,
+  "titulo": "⚠️ Grupo Canadian Solar: CSIQ cae 11.2 % en un día: cierra en $3.50 (antes $3.94) el 7/12/2026"
+ }
+]

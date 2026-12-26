@@ -1,0 +1,49 @@
+21:15:36 | INFO    | Corrida 2026-12-23T21:15:36-06:00 · reglas 3bab1a19e46d · vigilancia 3e6a2b397476 · 14339 publicaciones guardadas
+21:15:37 | INFO    | DOF 2026-12-23: 63 notas (MAT); 0 textos nuevos
+21:15:37 | INFO    | DOF 2026-12-22: 156 notas (MAT/VES); 0 textos nuevos
+21:15:38 | INFO    | DOF 2026-12-21: 43 notas (MAT); 0 textos nuevos
+21:15:38 | INFO    | DOF 2026-12-19: 1 notas (VES); 0 textos nuevos
+21:15:38 | INFO    | DOF 2026-12-18: 99 notas (MAT/VES); 0 textos nuevos
+21:15:39 | INFO    | DOF 2026-12-17: 138 notas (MAT); 0 textos nuevos
+21:15:39 | INFO    | DOF 2026-12-16: 95 notas (MAT/VES); 0 textos nuevos
+21:15:39 | INFO    | DOF 2026-12-15: 159 notas (MAT/VES); 0 textos nuevos
+21:15:39 | INFO    | DOF 2026-12-14: 57 notas (MAT); 0 textos nuevos
+21:15:39 | INFO    | DOF: 0 encontradas, 0 nuevas, 0 actualizadas (2.9 s)
+21:15:40 | INFO    | CENACE · Área Pública del SIM: 4 encontradas, 0 nuevas, 0 actualizadas (0.8 s)
+21:16:04 | INFO    | Energía Estratégica: 40 enlaces en https://www.energiaestrategica.com/es/articles/mexico
+21:16:09 | INFO    | Energía Estratégica: 11 enlaces en https://www.energiaestrategica.com/energiaestrategica/es
+21:16:29 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/storage no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+21:16:49 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/fotovoltaica no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+21:17:07 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/eolica
+21:17:07 | INFO    | Energía Estratégica: 0 encontradas, 0 nuevas, 0 actualizadas (87.2 s)
+21:17:08 | INFO    | Global Energy: 13 encontradas, 0 nuevas, 0 actualizadas (1.0 s)
+21:17:09 | INFO    | Mexico Business News: 0 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+21:17:10 | INFO    | PV Magazine México: 12 encontradas, 0 nuevas, 0 actualizadas (1.3 s)
+21:17:13 | INFO    | Energía a Debate: 10 encontradas, 1 nuevas, 0 actualizadas (2.7 s)
+21:17:14 | INFO    | Energy News MX: 24 encontradas, 1 nuevas, 0 actualizadas (1.7 s)
+21:17:16 | INFO    | Energy21: 11 encontradas, 1 nuevas, 1 actualizadas (1.6 s)
+21:17:18 | DEBUG   | https://investors.canadiansolar.com/rss/news-releases.xml respondió a curl_cffi tras 403/503
+21:17:18 | INFO    | Canadian Solar · comunicados: 0 encontradas, 0 nuevas, 0 actualizadas (1.6 s)
+21:17:19 | DEBUG   | https://investors.canadiansolar.com/rss/sec-filings.xml respondió a curl_cffi tras 403/503
+21:17:19 | INFO    | Canadian Solar · SEC: 1 encontradas, 0 nuevas, 0 actualizadas (1.3 s)
+21:17:19 | INFO    | Recurrent Energy: 1 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+21:17:20 | INFO    | e-STORAGE: 0 encontradas, 0 nuevas, 0 actualizadas (0.7 s)
+21:17:20 | INFO    | Google Noticias · Canadian Solar: 34 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+21:17:21 | INFO    | PV Tech: 7 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+21:17:21 | INFO    | Energy-Storage.news: 6 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+21:17:22 | INFO    | pv magazine: 5 encontradas, 0 nuevas, 0 actualizadas (1.5 s)
+21:17:23 | INFO    | pv magazine USA: 3 encontradas, 0 nuevas, 0 actualizadas (0.6 s)
+21:17:45 | INFO    | ESS News: 4 encontradas, 0 nuevas, 0 actualizadas (22.5 s)
+21:17:47 | DEBUG   | https://taiyangnews.info/stories.rss respondió a curl_cffi tras 403/503
+21:17:47 | INFO    | TaiyangNews: 0 encontradas, 0 nuevas, 0 actualizadas (1.3 s)
+21:17:49 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+21:17:50 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+21:17:53 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+21:17:53 | INFO    | Cotización CSIQ (Nasdaq): 10 encontradas, 0 nuevas, 0 actualizadas (6.1 s)
+21:17:53 | INFO    | Fin: 14342 publicaciones (3 nuevas, 1 actualizadas, 0 reclasificadas) en 137 s, 42 peticiones
