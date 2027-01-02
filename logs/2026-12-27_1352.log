@@ -1,0 +1,46 @@
+13:52:59 | INFO    | Corrida 2026-12-27T13:52:59-06:00 · reglas 3bab1a19e46d · vigilancia 3e6a2b397476 · 14499 publicaciones guardadas
+13:53:00 | INFO    | DOF 2026-12-24: 101 notas (MAT); 0 textos nuevos
+13:53:01 | INFO    | DOF 2026-12-23: 63 notas (MAT); 0 textos nuevos
+13:53:01 | INFO    | DOF 2026-12-22: 156 notas (MAT/VES); 0 textos nuevos
+13:53:01 | INFO    | DOF 2026-12-21: 43 notas (MAT); 0 textos nuevos
+13:53:01 | INFO    | DOF 2026-12-19: 1 notas (VES); 0 textos nuevos
+13:53:01 | INFO    | DOF 2026-12-18: 99 notas (MAT/VES); 0 textos nuevos
+13:53:01 | INFO    | DOF: 0 encontradas, 0 nuevas, 0 actualizadas (2.0 s)
+13:53:02 | INFO    | CENACE · Área Pública del SIM: 3 encontradas, 0 nuevas, 0 actualizadas (0.8 s)
+13:53:12 | INFO    | Energía Estratégica: 40 enlaces en https://www.energiaestrategica.com/es/articles/mexico
+13:53:16 | INFO    | Energía Estratégica: 11 enlaces en https://www.energiaestrategica.com/energiaestrategica/es
+13:53:24 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/storage
+13:53:30 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/fotovoltaica
+13:53:37 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/eolica
+13:53:37 | INFO    | Energía Estratégica: 0 encontradas, 0 nuevas, 0 actualizadas (34.6 s)
+13:53:38 | INFO    | Global Energy: 8 encontradas, 0 nuevas, 0 actualizadas (1.0 s)
+13:53:38 | INFO    | Mexico Business News: 0 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+13:53:38 | INFO    | PV Magazine México: 4 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+13:53:40 | INFO    | Energía a Debate: 2 encontradas, 0 nuevas, 0 actualizadas (2.0 s)
+13:53:42 | INFO    | Energy News MX: 22 encontradas, 0 nuevas, 0 actualizadas (1.7 s)
+13:53:43 | INFO    | Energy21: 0 encontradas, 0 nuevas, 0 actualizadas (0.6 s)
+13:53:43 | INFO    | Canadian Solar · comunicados: 0 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+13:53:43 | INFO    | Canadian Solar · SEC: 0 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+13:53:43 | INFO    | Recurrent Energy: 0 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+13:53:44 | INFO    | e-STORAGE: 0 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+13:53:44 | INFO    | Google Noticias · Canadian Solar: 26 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+13:53:44 | INFO    | PV Tech: 1 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+13:53:45 | INFO    | Energy-Storage.news: 1 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+13:53:45 | INFO    | pv magazine: 1 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+13:53:46 | INFO    | pv magazine USA: 0 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+13:53:46 | INFO    | ESS News: 1 encontradas, 0 nuevas, 0 actualizadas (0.4 s)
+13:53:47 | ERROR   | TaiyangNews falló: ErrorRed: HTTP 403 en https://taiyangnews.info/stories.rss
+Traceback (most recent call last):
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/recolector.py", line 213, in correr
+    nuevos = fuente.recolectar(ctx)
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/fuentes/rss.py", line 97, in recolectar
+    contenido = ctx.red.contenido(self.url_pagina(n))
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 119, in contenido
+    return self.get(url, **kw).content
+           ~~~~~~~~^^^^^^^^^^^
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 67, in get
+    raise ErrorRed(f"HTTP {r.status_code} en {url}")
+mxenergy.red.ErrorRed: HTTP 403 en https://taiyangnews.info/stories.rss
+13:53:47 | INFO    | TaiyangNews: 0 encontradas, 0 nuevas, 0 actualizadas (1.2 s) — ERROR ErrorRed: HTTP 403 en https://taiyangnews.info/stories.rss
+13:53:51 | INFO    | Cotización CSIQ (Nasdaq): 10 encontradas, 0 nuevas, 0 actualizadas (3.6 s)
+13:53:51 | INFO    | Fin: 14499 publicaciones (0 nuevas, 0 actualizadas, 0 reclasificadas) en 52 s, 35 peticiones

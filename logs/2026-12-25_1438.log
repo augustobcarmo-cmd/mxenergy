@@ -1,0 +1,180 @@
+14:38:06 | INFO    | Corrida 2026-12-25T14:38:06-06:00 · reglas 3bab1a19e46d · vigilancia 3e6a2b397476 · 14483 publicaciones guardadas
+14:38:07 | INFO    | DOF 2026-12-24: 101 notas (MAT); 0 textos nuevos
+14:38:07 | INFO    | DOF 2026-12-23: 63 notas (MAT); 0 textos nuevos
+14:38:07 | INFO    | DOF 2026-12-22: 156 notas (MAT/VES); 0 textos nuevos
+14:38:07 | INFO    | DOF 2026-12-21: 43 notas (MAT); 0 textos nuevos
+14:38:08 | INFO    | DOF 2026-12-19: 1 notas (VES); 0 textos nuevos
+14:38:08 | INFO    | DOF 2026-12-18: 99 notas (MAT/VES); 0 textos nuevos
+14:38:08 | INFO    | DOF 2026-12-17: 138 notas (MAT); 0 textos nuevos
+14:38:08 | INFO    | DOF 2026-12-16: 95 notas (MAT/VES); 0 textos nuevos
+14:38:08 | INFO    | DOF: 0 encontradas, 0 nuevas, 0 actualizadas (2.1 s)
+14:38:09 | INFO    | CENACE · Área Pública del SIM: 4 encontradas, 0 nuevas, 0 actualizadas (0.7 s)
+14:38:32 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/mexico no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+14:38:36 | INFO    | Energía Estratégica: 11 enlaces en https://www.energiaestrategica.com/energiaestrategica/es
+14:38:56 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/storage no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+14:39:16 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/fotovoltaica no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+14:39:40 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/eolica
+14:39:40 | INFO    | Energía Estratégica: 0 encontradas, 0 nuevas, 0 actualizadas (91.6 s)
+14:39:42 | INFO    | Global Energy: 16 encontradas, 1 nuevas, 0 actualizadas (1.5 s)
+14:39:42 | INFO    | Mexico Business News: 0 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+14:39:43 | INFO    | PV Magazine México: 12 encontradas, 0 nuevas, 0 actualizadas (1.2 s)
+14:40:33 | ERROR   | Energía a Debate falló: ErrorRed: ConnectTimeout: HTTPSConnectionPool(host='energiaadebate.com', port=443): Max retries exceeded with url: /feed/ (Caused by ConnectTimeoutError(<HTTPSConnection(host='energiaadebate.com', port=443) at 0x7fc1ec7211d0>, 'Connection to energiaadebate.com timed out. (connect timeout=10)'))
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/connection.py", line 252, in _new_conn
+    sock = connection.create_connection(
+        (self._dns_host, self.port),
+    ...<2 lines>...
+        socket_options=self.socket_options,
+    )
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/util/connection.py", line 85, in create_connection
+    raise err
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/util/connection.py", line 73, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+TimeoutError: timed out
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/connectionpool.py", line 783, in urlopen
+    response = self._make_request(
+        conn,
+    ...<10 lines>...
+        **response_kw,
+    )
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/connectionpool.py", line 494, in _make_request
+    raise new_e
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/connectionpool.py", line 470, in _make_request
+    self._validate_conn(conn)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/connectionpool.py", line 1115, in _validate_conn
+    conn.connect()
+    ~~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/connection.py", line 853, in connect
+    self.sock = sock = self._new_conn()
+                       ~~~~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/connection.py", line 261, in _new_conn
+    raise ConnectTimeoutError(
+    ...<2 lines>...
+    ) from e
+urllib3.exceptions.ConnectTimeoutError: (<HTTPSConnection(host='energiaadebate.com', port=443) at 0x7fc1ec7211d0>, 'Connection to energiaadebate.com timed out. (connect timeout=10)')
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/requests/adapters.py", line 696, in send
+    resp = conn.urlopen(
+        method=request.method,
+    ...<9 lines>...
+        chunked=chunked,
+    )
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/connectionpool.py", line 876, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/connectionpool.py", line 876, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/connectionpool.py", line 876, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/connectionpool.py", line 837, in urlopen
+    retries = retries.increment(
+        method, url, error=new_e, _pool=self, _stacktrace=sys.exc_info()[2]
+    )
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/urllib3/util/retry.py", line 564, in increment
+    raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='energiaadebate.com', port=443): Max retries exceeded with url: /feed/ (Caused by ConnectTimeoutError(<HTTPSConnection(host='energiaadebate.com', port=443) at 0x7fc1ec7211d0>, 'Connection to energiaadebate.com timed out. (connect timeout=10)'))
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 58, in get
+    r = self._sesion().get(url, timeout=self.timeout, verify=verify, **kw)
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/requests/sessions.py", line 671, in get
+    return self.request("GET", url, params=params, **kwargs)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/requests/sessions.py", line 651, in request
+    resp = self.send(prep, **send_kwargs)
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/requests/sessions.py", line 784, in send
+    r = adapter.send(request, **kwargs)
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/requests/adapters.py", line 717, in send
+    raise ConnectTimeout(e, request=request)
+requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='energiaadebate.com', port=443): Max retries exceeded with url: /feed/ (Caused by ConnectTimeoutError(<HTTPSConnection(host='energiaadebate.com', port=443) at 0x7fc1ec7211d0>, 'Connection to energiaadebate.com timed out. (connect timeout=10)'))
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/recolector.py", line 213, in correr
+    nuevos = fuente.recolectar(ctx)
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/fuentes/rss.py", line 97, in recolectar
+    contenido = ctx.red.contenido(self.url_pagina(n))
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 119, in contenido
+    return self.get(url, **kw).content
+           ~~~~~~~~^^^^^^^^^^^
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 61, in get
+    raise ErrorRed(f"{type(e).__name__}: {e}") from e
+mxenergy.red.ErrorRed: ConnectTimeout: HTTPSConnectionPool(host='energiaadebate.com', port=443): Max retries exceeded with url: /feed/ (Caused by ConnectTimeoutError(<HTTPSConnection(host='energiaadebate.com', port=443) at 0x7fc1ec7211d0>, 'Connection to energiaadebate.com timed out. (connect timeout=10)'))
+14:40:33 | INFO    | Energía a Debate: 0 encontradas, 0 nuevas, 0 actualizadas (49.2 s) — ERROR ErrorRed: ConnectTimeout: HTTPSConnectionPool(host='energiaadebate.com', port=443): Max retries exceeded with url: /feed/ (Caused by ConnectTimeoutError(<HTTPSConnection(host='energiaadebate.com', port=443) at 0x7fc1ec7211d0>, 'Connection to energiaadebate.com timed out. (connect timeout=10)'))
+14:40:34 | INFO    | Energy News MX: 27 encontradas, 0 nuevas, 0 actualizadas (1.6 s)
+14:40:35 | INFO    | Energy21: 8 encontradas, 0 nuevas, 0 actualizadas (0.7 s)
+14:40:36 | DEBUG   | https://investors.canadiansolar.com/rss/news-releases.xml respondió a curl_cffi tras 403/503
+14:40:36 | INFO    | Canadian Solar · comunicados: 0 encontradas, 0 nuevas, 0 actualizadas (1.4 s)
+14:40:37 | DEBUG   | https://investors.canadiansolar.com/rss/sec-filings.xml respondió a curl_cffi tras 403/503
+14:40:37 | INFO    | Canadian Solar · SEC: 1 encontradas, 0 nuevas, 0 actualizadas (1.2 s)
+14:40:38 | INFO    | Recurrent Energy: 1 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+14:40:38 | INFO    | e-STORAGE: 0 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+14:40:38 | INFO    | Google Noticias · Canadian Solar: 27 encontradas, 0 nuevas, 0 actualizadas (0.6 s)
+14:40:39 | INFO    | PV Tech: 5 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+14:40:39 | INFO    | Energy-Storage.news: 5 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+14:40:40 | INFO    | pv magazine: 3 encontradas, 0 nuevas, 0 actualizadas (0.7 s)
+14:40:40 | INFO    | pv magazine USA: 3 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+14:40:51 | INFO    | ESS News: 3 encontradas, 0 nuevas, 0 actualizadas (10.7 s)
+14:40:52 | ERROR   | TaiyangNews falló: ErrorRed: HTTP 403 en https://taiyangnews.info/stories.rss
+Traceback (most recent call last):
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/recolector.py", line 213, in correr
+    nuevos = fuente.recolectar(ctx)
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/fuentes/rss.py", line 97, in recolectar
+    contenido = ctx.red.contenido(self.url_pagina(n))
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 119, in contenido
+    return self.get(url, **kw).content
+           ~~~~~~~~^^^^^^^^^^^
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 67, in get
+    raise ErrorRed(f"HTTP {r.status_code} en {url}")
+mxenergy.red.ErrorRed: HTTP 403 en https://taiyangnews.info/stories.rss
+14:40:52 | INFO    | TaiyangNews: 0 encontradas, 0 nuevas, 0 actualizadas (1.2 s) — ERROR ErrorRed: HTTP 403 en https://taiyangnews.info/stories.rss
+14:40:54 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+14:40:56 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+14:40:58 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+14:40:58 | INFO    | Cotización CSIQ (Nasdaq): 10 encontradas, 0 nuevas, 0 actualizadas (6.3 s)
+14:40:59 | INFO    | Fin: 14484 publicaciones (1 nuevas, 0 actualizadas, 0 reclasificadas) en 173 s, 41 peticiones

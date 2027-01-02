@@ -1,0 +1,51 @@
+11:25:11 | INFO    | Corrida 2026-12-27T11:25:11-06:00 · reglas 3bab1a19e46d · vigilancia 3e6a2b397476 · 14495 publicaciones guardadas
+11:25:12 | INFO    | DOF 2026-12-24: 101 notas (MAT); 0 textos nuevos
+11:25:13 | INFO    | DOF 2026-12-23: 63 notas (MAT); 0 textos nuevos
+11:25:13 | INFO    | DOF 2026-12-22: 156 notas (MAT/VES); 0 textos nuevos
+11:25:13 | INFO    | DOF 2026-12-21: 43 notas (MAT); 0 textos nuevos
+11:25:13 | INFO    | DOF 2026-12-19: 1 notas (VES); 0 textos nuevos
+11:25:13 | INFO    | DOF 2026-12-18: 99 notas (MAT/VES); 0 textos nuevos
+11:25:13 | INFO    | DOF: 0 encontradas, 0 nuevas, 0 actualizadas (1.9 s)
+11:25:14 | INFO    | CENACE · Área Pública del SIM: 3 encontradas, 0 nuevas, 0 actualizadas (0.7 s)
+11:25:22 | INFO    | Energía Estratégica: 40 enlaces en https://www.energiaestrategica.com/es/articles/mexico
+11:25:27 | INFO    | Energía Estratégica: 11 enlaces en https://www.energiaestrategica.com/energiaestrategica/es
+11:25:33 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/storage
+11:25:40 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/fotovoltaica
+11:25:46 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/eolica
+11:25:46 | INFO    | Energía Estratégica: 0 encontradas, 0 nuevas, 0 actualizadas (32.1 s)
+11:25:47 | INFO    | Global Energy: 8 encontradas, 0 nuevas, 0 actualizadas (1.2 s)
+11:25:48 | INFO    | Mexico Business News: 0 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+11:25:48 | INFO    | PV Magazine México: 4 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+11:25:50 | INFO    | Energía a Debate: 2 encontradas, 0 nuevas, 0 actualizadas (1.7 s)
+11:25:52 | INFO    | Energy News MX: 22 encontradas, 4 nuevas, 0 actualizadas (2.1 s)
+11:25:52 | INFO    | Energy21: 0 encontradas, 0 nuevas, 0 actualizadas (0.6 s)
+11:25:54 | DEBUG   | https://investors.canadiansolar.com/rss/news-releases.xml respondió a curl_cffi tras 403/503
+11:25:54 | INFO    | Canadian Solar · comunicados: 0 encontradas, 0 nuevas, 0 actualizadas (1.4 s)
+11:25:55 | DEBUG   | https://investors.canadiansolar.com/rss/sec-filings.xml respondió a curl_cffi tras 403/503
+11:25:55 | INFO    | Canadian Solar · SEC: 0 encontradas, 0 nuevas, 0 actualizadas (1.6 s)
+11:25:56 | INFO    | Recurrent Energy: 0 encontradas, 0 nuevas, 0 actualizadas (0.1 s)
+11:25:56 | INFO    | e-STORAGE: 0 encontradas, 0 nuevas, 0 actualizadas (0.4 s)
+11:25:57 | INFO    | Google Noticias · Canadian Solar: 25 encontradas, 0 nuevas, 0 actualizadas (0.6 s)
+11:25:57 | INFO    | PV Tech: 1 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+11:25:57 | INFO    | Energy-Storage.news: 1 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+11:25:58 | INFO    | pv magazine: 1 encontradas, 0 nuevas, 0 actualizadas (0.4 s)
+11:25:58 | INFO    | pv magazine USA: 0 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+11:25:58 | INFO    | ESS News: 1 encontradas, 0 nuevas, 0 actualizadas (0.6 s)
+11:26:00 | ERROR   | TaiyangNews falló: ErrorRed: HTTP 403 en https://taiyangnews.info/stories.rss
+Traceback (most recent call last):
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/recolector.py", line 213, in correr
+    nuevos = fuente.recolectar(ctx)
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/fuentes/rss.py", line 97, in recolectar
+    contenido = ctx.red.contenido(self.url_pagina(n))
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 119, in contenido
+    return self.get(url, **kw).content
+           ~~~~~~~~^^^^^^^^^^^
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 67, in get
+    raise ErrorRed(f"HTTP {r.status_code} en {url}")
+mxenergy.red.ErrorRed: HTTP 403 en https://taiyangnews.info/stories.rss
+11:26:00 | INFO    | TaiyangNews: 0 encontradas, 0 nuevas, 0 actualizadas (1.2 s) — ERROR ErrorRed: HTTP 403 en https://taiyangnews.info/stories.rss
+11:26:01 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+11:26:03 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+11:26:06 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+11:26:06 | INFO    | Cotización CSIQ (Nasdaq): 10 encontradas, 0 nuevas, 0 actualizadas (6.4 s)
+11:26:06 | INFO    | Fin: 14499 publicaciones (4 nuevas, 0 actualizadas, 0 reclasificadas) en 55 s, 35 peticiones

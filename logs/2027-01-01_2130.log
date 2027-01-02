@@ -1,0 +1,55 @@
+21:30:42 | INFO    | Corrida 2027-01-01T21:30:42-06:00 · reglas 3bab1a19e46d · vigilancia 3e6a2b397476 · 14974 publicaciones guardadas
+21:30:43 | INFO    | DOF 2026-12-31: 79 notas (MAT/VES); 0 textos nuevos
+21:30:43 | INFO    | DOF 2026-12-30: 53 notas (MAT/VES); 0 textos nuevos
+21:30:43 | INFO    | DOF 2026-12-29: 101 notas (MAT/VES); 0 textos nuevos
+21:30:43 | INFO    | DOF 2026-12-28: 92 notas (MAT/VES); 0 textos nuevos
+21:30:44 | INFO    | DOF 2026-12-24: 101 notas (MAT); 0 textos nuevos
+21:30:44 | INFO    | DOF 2026-12-23: 63 notas (MAT); 0 textos nuevos
+21:30:44 | INFO    | DOF: 0 encontradas, 0 nuevas, 0 actualizadas (2.4 s)
+21:30:45 | INFO    | CENACE · Área Pública del SIM: 3 encontradas, 0 nuevas, 0 actualizadas (0.7 s)
+21:31:04 | INFO    | Energía Estratégica: 40 enlaces en https://www.energiaestrategica.com/es/articles/mexico
+21:31:09 | INFO    | Energía Estratégica: 11 enlaces en https://www.energiaestrategica.com/energiaestrategica/es
+21:31:29 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/storage no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+21:31:49 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/fotovoltaica no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+21:32:09 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/eolica no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+21:32:09 | INFO    | Energía Estratégica: 0 encontradas, 0 nuevas, 0 actualizadas (84.3 s)
+21:32:11 | INFO    | Global Energy: 17 encontradas, 0 nuevas, 0 actualizadas (1.3 s)
+21:32:11 | INFO    | Mexico Business News: 0 encontradas, 0 nuevas, 0 actualizadas (0.4 s)
+21:32:12 | INFO    | PV Magazine México: 12 encontradas, 0 nuevas, 0 actualizadas (1.0 s)
+21:32:20 | INFO    | Energía a Debate: 2 encontradas, 0 nuevas, 0 actualizadas (8.1 s)
+21:32:22 | INFO    | Energy News MX: 28 encontradas, 0 nuevas, 0 actualizadas (2.1 s)
+21:32:23 | INFO    | Energy21: 0 encontradas, 0 nuevas, 0 actualizadas (0.6 s)
+21:32:24 | DEBUG   | https://investors.canadiansolar.com/rss/news-releases.xml respondió a curl_cffi tras 403/503
+21:32:24 | INFO    | Canadian Solar · comunicados: 0 encontradas, 0 nuevas, 0 actualizadas (1.5 s)
+21:32:26 | DEBUG   | https://investors.canadiansolar.com/rss/sec-filings.xml respondió a curl_cffi tras 403/503
+21:32:26 | INFO    | Canadian Solar · SEC: 1 encontradas, 0 nuevas, 0 actualizadas (1.2 s)
+21:32:26 | INFO    | Recurrent Energy: 0 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+21:32:26 | INFO    | e-STORAGE: 0 encontradas, 0 nuevas, 0 actualizadas (0.7 s)
+21:32:27 | INFO    | Google Noticias · Canadian Solar: 26 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+21:32:27 | INFO    | PV Tech: 1 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+21:32:27 | INFO    | Energy-Storage.news: 0 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+21:32:29 | INFO    | pv magazine: 8 encontradas, 0 nuevas, 0 actualizadas (1.1 s)
+21:32:30 | INFO    | pv magazine USA: 2 encontradas, 0 nuevas, 0 actualizadas (1.2 s)
+21:32:51 | INFO    | ESS News: 5 encontradas, 0 nuevas, 0 actualizadas (21.2 s)
+21:32:51 | ERROR   | TaiyangNews falló: RuntimeError: El feed no trajo entradas
+Traceback (most recent call last):
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/recolector.py", line 213, in correr
+    nuevos = fuente.recolectar(ctx)
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/fuentes/rss.py", line 106, in recolectar
+    raise RuntimeError("El feed no trajo entradas")
+RuntimeError: El feed no trajo entradas
+21:32:51 | INFO    | TaiyangNews: 0 encontradas, 0 nuevas, 0 actualizadas (0.3 s) — ERROR RuntimeError: El feed no trajo entradas
+21:32:53 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+21:32:55 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+21:32:58 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+21:32:58 | INFO    | Cotización CSIQ (Nasdaq): 11 encontradas, 0 nuevas, 0 actualizadas (6.9 s)
+21:32:58 | INFO    | Fin: 14974 publicaciones (0 nuevas, 0 actualizadas, 0 reclasificadas) en 137 s, 43 peticiones

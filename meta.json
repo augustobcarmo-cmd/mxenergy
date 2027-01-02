@@ -1,0 +1,13 @@
+{
+ "actualizado": "2027-01-02T11:26:52-06:00",
+ "desde": "2017-01-24",
+ "hasta": "2027-01-02",
+ "total": 14982,
+ "ultima_corrida": {
+  "agregados": 8,
+  "alertas": [],
+  "inicio": "2027-01-02T11:26:52-06:00",
+  "segundos": 123.0
+ },
+ "version_reglas": "3bab1a19e46d"
+}

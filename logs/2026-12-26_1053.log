@@ -1,0 +1,59 @@
+10:53:39 | INFO    | Corrida 2026-12-26T10:53:39-06:00 · reglas 3bab1a19e46d · vigilancia 3e6a2b397476 · 14486 publicaciones guardadas
+10:53:40 | INFO    | DOF 2026-12-24: 101 notas (MAT); 0 textos nuevos
+10:53:40 | INFO    | DOF 2026-12-23: 63 notas (MAT); 0 textos nuevos
+10:53:40 | INFO    | DOF 2026-12-22: 156 notas (MAT/VES); 0 textos nuevos
+10:53:41 | INFO    | DOF 2026-12-21: 43 notas (MAT); 0 textos nuevos
+10:53:41 | INFO    | DOF 2026-12-19: 1 notas (VES); 0 textos nuevos
+10:53:41 | INFO    | DOF 2026-12-18: 99 notas (MAT/VES); 0 textos nuevos
+10:53:41 | INFO    | DOF 2026-12-17: 138 notas (MAT); 0 textos nuevos
+10:53:41 | INFO    | DOF: 0 encontradas, 0 nuevas, 0 actualizadas (2.0 s)
+10:53:42 | INFO    | CENACE · Área Pública del SIM: 3 encontradas, 0 nuevas, 0 actualizadas (0.8 s)
+10:54:05 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/mexico no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+10:54:09 | INFO    | Energía Estratégica: 11 enlaces en https://www.energiaestrategica.com/energiaestrategica/es
+10:54:29 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/storage no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+10:54:50 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/fotovoltaica no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+10:55:10 | WARNING | Energía Estratégica: el listado https://www.energiaestrategica.com/es/articles/eolica no cargó (Page.wait_for_selector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator("a[href*=\"/notes/\"]")
+)
+10:55:10 | INFO    | Energía Estratégica: 0 encontradas, 0 nuevas, 0 actualizadas (88.2 s)
+10:55:11 | INFO    | Global Energy: 14 encontradas, 1 nuevas, 0 actualizadas (0.9 s)
+10:55:11 | INFO    | Mexico Business News: 0 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+10:55:12 | INFO    | PV Magazine México: 8 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+10:55:14 | INFO    | Energía a Debate: 5 encontradas, 0 nuevas, 0 actualizadas (2.7 s)
+10:55:16 | INFO    | Energy News MX: 25 encontradas, 3 nuevas, 0 actualizadas (1.7 s)
+10:55:17 | INFO    | Energy21: 5 encontradas, 0 nuevas, 0 actualizadas (0.7 s)
+10:55:17 | INFO    | Canadian Solar · comunicados: 0 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+10:55:17 | INFO    | Canadian Solar · SEC: 1 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+10:55:18 | INFO    | Recurrent Energy: 1 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+10:55:18 | INFO    | e-STORAGE: 0 encontradas, 0 nuevas, 0 actualizadas (0.7 s)
+10:55:19 | INFO    | Google Noticias · Canadian Solar: 26 encontradas, 0 nuevas, 1 actualizadas (0.5 s)
+10:55:19 | INFO    | PV Tech: 2 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+10:55:19 | INFO    | Energy-Storage.news: 4 encontradas, 0 nuevas, 0 actualizadas (0.2 s)
+10:55:20 | INFO    | pv magazine: 3 encontradas, 0 nuevas, 0 actualizadas (1.2 s)
+10:55:21 | INFO    | pv magazine USA: 1 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+10:55:21 | INFO    | ESS News: 2 encontradas, 0 nuevas, 0 actualizadas (0.7 s)
+10:55:23 | ERROR   | TaiyangNews falló: ErrorRed: HTTP 403 en https://taiyangnews.info/stories.rss
+Traceback (most recent call last):
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/recolector.py", line 213, in correr
+    nuevos = fuente.recolectar(ctx)
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/fuentes/rss.py", line 97, in recolectar
+    contenido = ctx.red.contenido(self.url_pagina(n))
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 119, in contenido
+    return self.get(url, **kw).content
+           ~~~~~~~~^^^^^^^^^^^
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/red.py", line 67, in get
+    raise ErrorRed(f"HTTP {r.status_code} en {url}")
+mxenergy.red.ErrorRed: HTTP 403 en https://taiyangnews.info/stories.rss
+10:55:23 | INFO    | TaiyangNews: 0 encontradas, 0 nuevas, 0 actualizadas (1.1 s) — ERROR ErrorRed: HTTP 403 en https://taiyangnews.info/stories.rss
+10:55:25 | INFO    | Cotización CSIQ (Nasdaq): 10 encontradas, 0 nuevas, 0 actualizadas (2.7 s)
+10:55:25 | INFO    | Fin: 14490 publicaciones (4 nuevas, 1 actualizadas, 0 reclasificadas) en 107 s, 36 peticiones

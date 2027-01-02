@@ -1,0 +1,47 @@
+18:28:59 | INFO    | Corrida 2026-12-30T18:28:58-06:00 · reglas 3bab1a19e46d · vigilancia 3e6a2b397476 · 14847 publicaciones guardadas
+18:29:03 | INFO    | DOF 2026-12-30: 53 notas (MAT/VES); 3 textos nuevos
+18:29:03 | INFO    | DOF 2026-12-29: 101 notas (MAT/VES); 0 textos nuevos
+18:29:03 | INFO    | DOF 2026-12-28: 92 notas (MAT/VES); 0 textos nuevos
+18:29:04 | INFO    | DOF 2026-12-24: 101 notas (MAT); 0 textos nuevos
+18:29:04 | INFO    | DOF 2026-12-23: 63 notas (MAT); 0 textos nuevos
+18:29:04 | INFO    | DOF 2026-12-22: 156 notas (MAT/VES); 0 textos nuevos
+18:29:04 | INFO    | DOF 2026-12-21: 43 notas (MAT); 0 textos nuevos
+18:29:04 | INFO    | DOF: 3 encontradas, 3 nuevas, 0 actualizadas (5.2 s)
+18:29:05 | INFO    | CENACE · Área Pública del SIM: 3 encontradas, 0 nuevas, 0 actualizadas (0.8 s)
+18:29:13 | INFO    | Energía Estratégica: 40 enlaces en https://www.energiaestrategica.com/es/articles/mexico
+18:29:17 | INFO    | Energía Estratégica: 11 enlaces en https://www.energiaestrategica.com/energiaestrategica/es
+18:29:25 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/storage
+18:29:31 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/fotovoltaica
+18:29:37 | INFO    | Energía Estratégica: 20 enlaces en https://www.energiaestrategica.com/es/articles/eolica
+18:29:37 | INFO    | Energía Estratégica: 0 encontradas, 0 nuevas, 0 actualizadas (32.2 s)
+18:29:38 | INFO    | Global Energy: 13 encontradas, 1 nuevas, 0 actualizadas (0.9 s)
+18:29:38 | INFO    | Mexico Business News: 0 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+18:29:39 | INFO    | PV Magazine México: 12 encontradas, 0 nuevas, 0 actualizadas (1.2 s)
+18:29:43 | INFO    | Energía a Debate: 0 encontradas, 0 nuevas, 0 actualizadas (3.2 s)
+18:29:46 | INFO    | Energy News MX: 32 encontradas, 2 nuevas, 0 actualizadas (3.1 s)
+18:29:46 | INFO    | Energy21: 0 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+18:29:48 | DEBUG   | https://investors.canadiansolar.com/rss/news-releases.xml respondió a curl_cffi tras 403/503
+18:29:48 | INFO    | Canadian Solar · comunicados: 0 encontradas, 0 nuevas, 0 actualizadas (1.4 s)
+18:29:49 | DEBUG   | https://investors.canadiansolar.com/rss/sec-filings.xml respondió a curl_cffi tras 403/503
+18:29:49 | INFO    | Canadian Solar · SEC: 1 encontradas, 0 nuevas, 0 actualizadas (1.2 s)
+18:29:49 | INFO    | Recurrent Energy: 0 encontradas, 0 nuevas, 0 actualizadas (0.1 s)
+18:29:49 | INFO    | e-STORAGE: 0 encontradas, 0 nuevas, 0 actualizadas (0.4 s)
+18:29:50 | INFO    | Google Noticias · Canadian Solar: 27 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+18:29:50 | INFO    | PV Tech: 0 encontradas, 0 nuevas, 0 actualizadas (0.3 s)
+18:29:51 | INFO    | Energy-Storage.news: 0 encontradas, 0 nuevas, 0 actualizadas (0.5 s)
+18:29:52 | INFO    | pv magazine: 3 encontradas, 0 nuevas, 0 actualizadas (1.0 s)
+18:29:52 | INFO    | pv magazine USA: 2 encontradas, 0 nuevas, 0 actualizadas (0.4 s)
+18:30:03 | INFO    | ESS News: 3 encontradas, 0 nuevas, 0 actualizadas (10.6 s)
+18:30:03 | ERROR   | TaiyangNews falló: RuntimeError: El feed no trajo entradas
+Traceback (most recent call last):
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/recolector.py", line 213, in correr
+    nuevos = fuente.recolectar(ctx)
+  File "/home/runner/work/mxenergy/mxenergy/mxenergy/fuentes/rss.py", line 106, in recolectar
+    raise RuntimeError("El feed no trajo entradas")
+RuntimeError: El feed no trajo entradas
+18:30:03 | INFO    | TaiyangNews: 0 encontradas, 0 nuevas, 0 actualizadas (0.2 s) — ERROR RuntimeError: El feed no trajo entradas
+18:30:04 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+18:30:06 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+18:30:09 | DEBUG   | https://investors.canadiansolar.com/stock/historical-price-lookup respondió a curl_cffi tras 403/503
+18:30:09 | INFO    | Cotización CSIQ (Nasdaq): 10 encontradas, 0 nuevas, 0 actualizadas (5.9 s)
+18:30:09 | INFO    | Fin: 14853 publicaciones (6 nuevas, 0 actualizadas, 0 reclasificadas) en 70 s, 45 peticiones
